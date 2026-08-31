@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ワークシート作成エディタ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .shadow-custom { box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.08); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .img-300-sq {
+      max-width: 300px;
+      max-height: 300px;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    
+    .editor-container { position: relative; }
+    .editor-backdrop {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 1;
+      overflow: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .editor-textarea {
+      position: relative;
+      z-index: 2;
+      background-color: transparent !important;
+      color: transparent !important;
+      caret-color: #1e293b;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    /* ルビの調整用 */
+    ruby { ruby-align: center; }
+    rt { font-size: 0.6em; color: #94a3b8; user-select: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+
+  <header class="sticky top-0 z-50 bg-slate-900 text-white shadow-md p-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🛠️</span>
+        <h1 class="font-bold text-sm md:text-base">ワークシート・ビルダー</h1>
+        
+        <button type="button" onclick="insertRubyPrompt()" class="ml-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 transition-all shadow-sm" title="フォーカス中の入力欄にルビを振ります">
+          🔤 ルビ追加
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="undo()" id="btn-undo" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 transition-all">
+          ↩️ 元に戻す
+        </button>
+        <button onclick="redo()" id="btn-redo" disabled class="bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 transition-all">
+          ↪️ やり直し
+        </button>
+
+        <div class="h-4 w-px bg-slate-700 mx-1 hidden sm:block"></div>
+
+        <button onclick="saveProjectJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg flex items-center gap-1 transition-all">
+          💾 データ保存(JSON)
+        </button>
+        <label class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold py-1.5 px-3 rounded-lg cursor-pointer flex items-center gap-1 transition-all">
+          📂 読み込み
+          <input type="file" accept=".json" onchange="loadProjectJSON(event)" class="hidden">
+        </label>
+
+        <div class="h-4 w-px bg-slate-700 mx-1 hidden sm:block"></div>
+
+        <button onclick="exportHTML()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs md:text-sm py-1.5 px-4 rounded-lg shadow flex items-center gap-1.5 transition-all">
+          🚀 完成HTMLを書き出し
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <section class="lg:col-span-6 space-y-5">
+
+      <div class="bg-white p-4 md:p-5 rounded-xl shadow-custom border border-slate-200">
+        <h2 class="text-sm font-bold text-slate-700 border-b pb-2 mb-3 flex items-center gap-1.5">
+          ⚙️ ワークシート基本情報
+        </h2>
+        <div class="space-y-3 text-xs md:text-sm">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">シートタイトル</label>
+            <input type="text" id="cfg-title" oninput="updateStateFromUI(false)" onchange="updateStateFromUI(true)" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">サブタイトル／用途</label>
+            <input type="text" id="cfg-subtitle" oninput="updateStateFromUI(false)" onchange="updateStateFromUI(true)" class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 md:p-5 rounded-xl shadow-custom border border-slate-200">
+        <div class="flex justify-between items-center border-b pb-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+            🖼️ デフォルト写真・画像の設定
+          </h2>
+          <label class="flex items-center gap-1 text-xs cursor-pointer">
+            <input type="checkbox" id="cfg-hasPhoto" onchange="updateStateFromUI(true)" class="w-4 h-4 text-blue-600">
+            <span class="font-bold text-slate-600">写真エリアを含める</span>
+          </label>
+        </div>
+
+        <div id="photo-setting-box" class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs py-2 px-3 rounded-lg shadow flex items-center gap-1">
+              📁 ファイルから選択
+              <input type="file" id="editor-photo-input" accept="image/*" onchange="handleImageSelect(event)" class="hidden">
+            </label>
+            <button type="button" onclick="pasteImageFromClipboard()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs py-2 px-3 rounded-lg shadow flex items-center gap-1">
+              📋 クリップボード貼り付け
+            </button>
+            <button type="button" onclick="clearImage()" class="bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold text-xs py-2 px-3 rounded-lg">
+              🗑️ 削除
+            </button>
+          </div>
+          
+          <div id="editor-img-preview-box" class="hidden p-2 border-2 border-dashed border-slate-300 rounded-lg text-center bg-slate-50">
+            <img id="editor-img-preview" src="" class="img-300-sq mx-auto rounded shadow-sm bg-white border">
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 md:p-5 rounded-xl shadow-custom border border-slate-200">
+        <div class="flex justify-between items-center border-b pb-3 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+              📋 質問項目（ステップ）の編集
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">▶️で折りたたみ、📋複製や➕下に追加で編集可能です</p>
+          </div>
+          <button onclick="addSection()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center gap-1 shadow-sm transition-all">
+            ➕ 末尾にステップ追加
+          </button>
+        </div>
+
+        <div id="section-editor-list" class="space-y-4"></div>
+      </div>
+
+      <div class="bg-white p-4 md:p-5 rounded-xl shadow-custom border border-slate-200 space-y-4">
+        <div>
+          <div class="flex justify-between items-center border-b pb-2 mb-2">
+            <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">🎤 スピーチ原稿テンプレート設定</h2>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3">
+            書き出し後の下部エリアに表示されるテンプレート文です。 <code>{ステップ名}</code> が自動的に入力内容に置き換わります。
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="block font-bold text-slate-600 text-[11px] mb-1">タイトル</label>
+              <input type="text" id="cfg-speechTitle" oninput="updateStateFromUI(false)" onchange="updateStateFromUI(true)" class="w-full p-2 border border-slate-300 rounded-lg text-xs md:text-sm">
+            </div>
+            <div>
+              <div class="flex justify-between items-end mb-1">
+                <label class="block font-bold text-slate-600 text-[11px]">テンプレート本文</label>
+              </div>
+              
+              <div class="editor-container w-full border border-slate-300 rounded-lg bg-white focus-within:ring-2 focus-within:ring-blue-400">
+                <div id="template-backdrop" class="editor-backdrop p-2 text-xs md:text-sm leading-relaxed text-slate-800 font-sans font-medium"></div>
+                <textarea id="cfg-speechTemplate" rows="5" 
+                          onscroll="syncScroll()" 
+                          oninput="updateSpeechTemplate(); updateStateFromUI(false)" 
+                          onchange="updateStateFromUI(true)" 
+                          class="editor-textarea w-full p-2 text-xs md:text-sm leading-relaxed outline-none border-none resize-y block font-sans font-medium"></textarea>
+              </div>
+              
+              <div class="mt-2 bg-slate-50 p-2.5 border border-slate-200 rounded-lg">
+                <p class="text-[10px] font-bold text-slate-600 mb-2 flex items-center gap-1">💡 クリックすると上の枠内に挿入されます：</p>
+                <div id="template-insert-buttons" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 md:p-5 rounded-xl shadow-custom border border-slate-200 space-y-4">
+        <div>
+          <div class="flex justify-between items-center border-b pb-2 mb-2">
+            <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">✏️ 自由メモ項目</h2>
+            <label class="flex items-center gap-1 text-xs cursor-pointer">
+              <input type="checkbox" id="cfg-hasMemo" onchange="updateStateFromUI(true)" class="w-4 h-4 text-blue-600">
+              <span class="font-bold text-slate-600">メモ項目を含める</span>
+            </label>
+          </div>
+          <input type="text" id="cfg-memoTitle" oninput="updateStateFromUI(false)" onchange="updateStateFromUI(true)" placeholder="項目見出し" class="w-full p-2 border border-slate-300 rounded-lg text-xs md:text-sm">
+        </div>
+      </div>
+
+    </section>
+
+    <section class="lg:col-span-6">
+      <div class="sticky top-20 bg-white p-4 md:p-6 rounded-xl shadow-custom border-2 border-emerald-400 max-h-[85vh] overflow-y-auto">
+        <div class="flex justify-between items-center border-b-2 border-dashed border-emerald-200 pb-2 mb-4">
+          <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            リアルタイムプレビュー
+          </span>
+          <span class="text-xs text-slate-400">※右側のプレビューではルビが綺麗に表示されます</span>
+        </div>
+
+        <div id="preview-container"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const COLOR_MAP = {
+      blue:    { bg: "bg-blue-50/50",    border: "border-blue-200",    badge: "bg-blue-600",    text: "text-blue-600",    subBorder: "border-l-4 border-blue-500" },
+      emerald: { bg: "bg-emerald-50/50", border: "border-emerald-200", badge: "bg-emerald-600", text: "text-emerald-600", subBorder: "border-l-4 border-emerald-500" },
+      amber:   { bg: "bg-amber-50/50",   border: "border-amber-200",   badge: "bg-amber-600",   text: "text-amber-600",   subBorder: "border-l-4 border-amber-500" },
+      purple:  { bg: "bg-purple-50/50",  border: "border-purple-200",  badge: "bg-purple-600",  text: "text-purple-600",  subBorder: "border-l-4 border-purple-500" },
+      rose:    { bg: "bg-rose-50/50",    border: "border-rose-200",    badge: "bg-rose-600",    text: "text-rose-600",    subBorder: "border-l-4 border-rose-500" },
+      teal:    { bg: "bg-teal-50/50",    border: "border-teal-200",    badge: "bg-teal-600",    text: "text-teal-600",    subBorder: "border-l-4 border-teal-500" }
+    };
+
+    function getColorClasses(colorKey) {
+      return COLOR_MAP[colorKey] || COLOR_MAP.emerald;
+    }
+
+    function normalizeOption(opt) {
+      if (typeof opt === 'string') return { text: opt, isSub: false, image: '' };
+      return { text: opt.text || '', isSub: !!opt.isSub, image: opt.image || '' };
+    }
+
+    let state = {
+      title: "<夏,なつ>やすみの おもいで シート（5W1H）",
+      subtitle: "通級指導教室用 ワークシート",
+      imageData: "",
+      hasPhotoSection: false,
+      hasMemoSection: true,
+      memoTitle: "自由メモ",
+      speechTitle: "5W1Hでつくった スピーチ原稿",
+      speechTemplate: `1. 「僕（<私,わたし>）が今日<話,はな>したいのは、 {ステップ 1} のことです。」\n2. 「{ステップ 2-1} 、 {ステップ 2-2} 、 {ステップ 2-3} 過ごしたときのことです。」\n3. 「きっかけは、 {ステップ 3} です。」\n4. 「まず、 {ステップ 4} がありました。」`,
+      sections: [
+        {
+          id: "sec_1", stepName: "ステップ 1", title: "ばめん（どこで）", color: "blue", isCollapsed: true,
+          options: [{ text: "店・デパート", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        },
+        {
+          id: "sec_2", stepName: "ステップ 2-1", title: "だれと", color: "emerald", isCollapsed: true,
+          options: [{ text: "ともだち", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        },
+        {
+          id: "sec_3", stepName: "ステップ 2-2", title: "いつ", color: "emerald", isCollapsed: true,
+          options: [{ text: "きのう", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        },
+        {
+          id: "sec_4", stepName: "ステップ 2-3", title: "なにを", color: "emerald", isCollapsed: true,
+          options: [{ text: "ゲーム", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        },
+        {
+          id: "sec_5", stepName: "ステップ 3", title: "きっかけ", color: "amber", isCollapsed: true,
+          options: [{ text: "さそわれて", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        },
+        {
+          id: "sec_6", stepName: "ステップ 4", title: "はじめに", color: "purple", isCollapsed: true,
+          options: [{ text: "まちあわせ", isSub: false, image: "" }], hasInput: true, inputLabel: "📍"
+        }
+      ]
+    };
+
+    let historyStack = [];
+    let historyIndex = -1;
+    const MAX_HISTORY = 30;
+    
+    // ルビ追加用のフォーカストラッキング
+    let lastFocusedElement = null;
+
+    window.onload = function() {
+      saveStateToHistory(true);
+      renderEditor();
+      renderPreview();
+      setupPasteEventListener();
+      
+      document.addEventListener('focusin', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+          lastFocusedElement = e.target;
+        }
+      });
+    };
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    
+    function formatText(str) {
+      let escaped = escapeHtml(str);
+      const rubyRegex = /&lt;([^,]+?),([^&>]+?)&gt;/g;
+      return escaped.replace(rubyRegex, '<ruby>$1<rt>$2</rt></ruby>');
+    }
+
+    function saveStateToHistory(isInitial = false) {
+      const json = JSON.stringify(state);
+      if (!isInitial && historyIndex >= 0 && historyStack[historyIndex] === json) return;
+      historyStack = historyStack.slice(0, historyIndex + 1);
+      historyStack.push(json);
+      if (historyStack.length > MAX_HISTORY) historyStack.shift();
+      historyIndex = historyStack.length - 1;
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('btn-undo').disabled = historyIndex <= 0;
+      document.getElementById('btn-redo').disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    function undo() {
+      if (historyIndex > 0) {
+        historyIndex--;
+        state = JSON.parse(historyStack[historyIndex]);
+        renderEditor();
+        renderPreview();
+        updateHistoryButtons();
+      }
+    }
+
+    function redo() {
+      if (historyIndex < historyStack.length - 1) {
+        historyIndex++;
+        state = JSON.parse(historyStack[historyIndex]);
+        renderEditor();
+        renderPreview();
+        updateHistoryButtons();
+      }
+    }
+
+    function syncScroll() {
+      const ta = document.getElementById('cfg-speechTemplate');
+      const bd = document.getElementById('template-backdrop');
+      bd.scrollTop = ta.scrollTop;
+      bd.scrollLeft = ta.scrollLeft;
+    }
+
+    // ★ルビ挿入機能 (ヘッダーから呼び出し)
+    function insertRubyPrompt() {
+      const targetElem = (lastFocusedElement && document.body.contains(lastFocusedElement)) 
+                         ? lastFocusedElement 
+                         : document.getElementById('cfg-speechTemplate');
+
+      const start = targetElem.selectionStart || 0;
+      const end = targetElem.selectionEnd || 0;
+      const text = targetElem.value || '';
+      
+      let selectedText = text.substring(start, end);
+      if (!selectedText) {
+        selectedText = prompt('ルビを振る漢字を入力してください（例：犬）\\n※エディタ上では <漢字,かんじ> のように表示されます', '犬');
+        if (!selectedText) return;
+      }
+      
+      const rubyText = prompt(`「${selectedText}」のルビ（ふりがな）を入力してください（例：いぬ）`, '');
+      if (rubyText === null) return; 
+      
+      const rubyTag = `<${selectedText},${rubyText}>`;
+      const before = text.substring(0, start);
+      const after = text.substring(end, text.length);
+      
+      targetElem.value = before + rubyTag + after;
+      targetElem.selectionStart = targetElem.selectionEnd = start + rubyTag.length;
+      targetElem.focus();
+      
+      // 更新イベントを発火させてUIと状態を同期
+      targetElem.dispatchEvent(new Event('input', { bubbles: true }));
+      targetElem.dispatchEvent(new Event('change', { bubbles: true }));
+      
+      if (targetElem.id === 'cfg-speechTemplate') {
+        updateSpeechTemplate();
+      }
+    }
+
+    function updateSpeechTemplate() {
+      const text = document.getElementById('cfg-speechTemplate').value;
+      let html = escapeHtml(text);
+      
+      html = html.replace(/\n/g, '<br>');
+      if (text.endsWith('\n')) {
+        html += '<br>&nbsp;';
+      }
+
+      state.sections.forEach(sec => {
+        const cClasses = getColorClasses(sec.color);
+        const sName = escapeHtml(sec.stepName);
+        const searchStr = `{${sName}}`;
+        const replacement = `<span class="${cClasses.text} font-black">${searchStr}</span>`;
+        html = html.split(searchStr).join(replacement);
+      });
+
+      if (state.hasMemoSection) {
+        const memoTitleName = escapeHtml(state.memoTitle || '自由メモ');
+        const searchMemo = `{${memoTitleName}}`;
+        const searchFreeMemo = `{自由メモ}`;
+        html = html.split(searchMemo).join(`<span class="text-teal-600 font-black">${searchMemo}</span>`);
+        html = html.split(searchFreeMemo).join(`<span class="text-teal-600 font-black">${searchFreeMemo}</span>`);
+      }
+
+      document.getElementById('template-backdrop').innerHTML = html;
+      syncScroll();
+    }
+
+    function insertTemplateTag(tag) {
+      const textarea = document.getElementById('cfg-speechTemplate');
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const text = textarea.value;
+      
+      const before = text.substring(0, start);
+      const after = text.substring(end, text.length);
+      
+      textarea.value = before + tag + after;
+      textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+      textarea.focus();
+      
+      updateSpeechTemplate();
+      updateStateFromUI(true);
+    }
+
+    function renderInsertButtons() {
+      const insertButtonsContainer = document.getElementById('template-insert-buttons');
+      if (insertButtonsContainer) {
+        insertButtonsContainer.innerHTML = '';
+        state.sections.forEach((sec) => {
+          const colors = getColorClasses(sec.color);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `text-[11px] md:text-xs font-bold px-2 py-1.5 rounded shadow-sm transition-all hover:opacity-80 ${colors.badge} text-white flex items-center gap-0.5`;
+          btn.innerHTML = `<span class="opacity-60 font-normal">➕</span> {${escapeHtml(sec.stepName)}}`;
+          btn.onclick = () => insertTemplateTag(`{${sec.stepName}}`);
+          insertButtonsContainer.appendChild(btn);
+        });
+
+        if (state.hasMemoSection) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `text-[11px] md:text-xs font-bold px-2 py-1.5 rounded shadow-sm transition-all hover:opacity-80 bg-teal-600 text-white flex items-center gap-0.5`;
+          btn.innerHTML = `<span class="opacity-60 font-normal">➕</span> {${escapeHtml(state.memoTitle || '自由メモ')}}`;
+          btn.onclick = () => insertTemplateTag(`{${state.memoTitle || '自由メモ'}}`);
+          insertButtonsContainer.appendChild(btn);
+        }
+      }
+    }
+
+    function renderEditor() {
+      document.getElementById('cfg-title').value = state.title || '';
+      document.getElementById('cfg-subtitle').value = state.subtitle || '';
+      document.getElementById('cfg-hasPhoto').checked = state.hasPhotoSection;
+      document.getElementById('cfg-hasMemo').checked = state.hasMemoSection;
+      document.getElementById('cfg-memoTitle').value = state.memoTitle || '';
+      document.getElementById('cfg-speechTitle').value = state.speechTitle || '';
+      
+      const stArea = document.getElementById('cfg-speechTemplate');
+      stArea.value = state.speechTemplate || '';
+      updateSpeechTemplate();
+
+      const photoSettingBox = document.getElementById('photo-setting-box');
+      if (state.hasPhotoSection) photoSettingBox.classList.remove('hidden');
+      else photoSettingBox.classList.add('hidden');
+
+      const imgBox = document.getElementById('editor-img-preview-box');
+      const imgElem = document.getElementById('editor-img-preview');
+      if (state.imageData) {
+        imgElem.src = state.imageData;
+        imgBox.classList.remove('hidden');
+      } else {
+        imgElem.src = '';
+        imgBox.classList.add('hidden');
+      }
+
+      renderInsertButtons();
+
+      const listContainer = document.getElementById('section-editor-list');
+      listContainer.innerHTML = '';
+
+      state.sections.forEach((sec, idx) => {
+        const colors = getColorClasses(sec.color);
+        const item = document.createElement('div');
+        const isCollapsed = !!sec.isCollapsed;
+
+        item.className = `p-3 md:p-4 rounded-xl border-2 bg-white space-y-3 shadow-sm relative transition-all ${colors.border}`;
+        
+        item.innerHTML = `
+          <div class="flex flex-wrap justify-between items-center gap-2 ${isCollapsed ? '' : 'border-b pb-2.5'}">
+            <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+              <button onclick="toggleCollapse(${idx})" class="p-1 hover:bg-slate-100 rounded text-slate-600 font-bold transition-all text-xs flex items-center gap-1" title="${isCollapsed ? '展開する' : '折りたたむ'}">
+                <span>${isCollapsed ? '▶️' : '▼'}</span>
+              </button>
+              <span class="font-black text-xs px-2.5 py-1 rounded-full text-white ${colors.badge} shadow-sm shrink-0">
+                #${idx + 1}
+              </span>
+              <input type="text" value="${escapeHtml(sec.stepName)}" 
+                     oninput="updateSectionField(${idx}, 'stepName', this.value, false)" 
+                     onchange="updateSectionField(${idx}, 'stepName', this.value, true)" 
+                     class="font-bold text-xs w-28 p-1.5 border border-slate-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:outline-none" 
+                     placeholder="ステップ名">
+              ${isCollapsed ? `<span class="text-xs font-bold text-slate-600 truncate max-w-[150px] md:max-w-[220px] ml-1">${escapeHtml(sec.title)}</span>` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1">
+              <button onclick="duplicateSection(${idx})" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-md font-bold transition-all border border-slate-300 flex items-center gap-0.5">📋 複製</button>
+              <button onclick="addSectionBelow(${idx})" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2 py-1 rounded-md font-bold transition-all border border-emerald-300 flex items-center gap-0.5">➕ 下に追加</button>
+              <button onclick="moveSection(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-md disabled:opacity-30">⬆️</button>
+              <button onclick="moveSection(${idx}, 1)" ${idx === state.sections.length - 1 ? 'disabled' : ''} class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-md disabled:opacity-30">⬇️</button>
+              <button onclick="removeSection(${idx})" class="text-xs bg-rose-50 text-rose-600 hover:bg-rose-100 px-2 py-1 rounded-md font-bold transition-all border border-rose-200">🗑️</button>
+            </div>
+          </div>
+
+          <div class="${isCollapsed ? 'hidden' : 'space-y-4'}">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs pt-1">
+              <div class="md:col-span-2">
+                <label class="block font-bold text-slate-600 mb-1">質問見出し</label>
+                <input type="text" value="${escapeHtml(sec.title)}" 
+                       oninput="updateSectionField(${idx}, 'title', this.value, false)" 
+                       onchange="updateSectionField(${idx}, 'title', this.value, true)" 
+                       class="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-400 focus:outline-none font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">テーマカラー</label>
+                <select onchange="updateSectionField(${idx}, 'color', this.value, true)" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+                  <option value="emerald" ${sec.color==='emerald'?'selected':''}>緑 (Emerald)</option>
+                  <option value="blue" ${sec.color==='blue'?'selected':''}>青 (Blue)</option>
+                  <option value="amber" ${sec.color==='amber'?'selected':''}>黄 (Amber)</option>
+                  <option value="purple" ${sec.color==='purple'?'selected':''}>紫 (Purple)</option>
+                  <option value="rose" ${sec.color==='rose'?'selected':''}>ピンク (Rose)</option>
+                  <option value="teal" ${sec.color==='teal'?'selected':''}>水色 (Teal)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+              <label class="block font-bold text-slate-700 text-xs mb-1">
+                🔘 選択肢リスト（【＞】を押すと上のメイン項目に属するサブ項目になります）
+              </label>
+
+              <div class="space-y-2">
+                ${sec.options.map((optObj, oIdx) => {
+                  const opt = normalizeOption(optObj);
+                  return `
+                    <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg border border-slate-200 shadow-sm transition-all ${opt.isSub ? `ml-6 bg-emerald-50/60 ${colors.subBorder}` : 'bg-white'}">
+                      <div class="flex items-center bg-slate-200/70 rounded border border-slate-300 overflow-hidden">
+                        <button type="button" onclick="toggleOptionSub(${idx}, ${oIdx}, false)" 
+                                class="px-1.5 py-0.5 text-xs font-bold ${!opt.isSub ? 'bg-slate-300 text-slate-400' : 'bg-white text-slate-700'}" title="メイン項目にする">＜</button>
+                        <button type="button" onclick="toggleOptionSub(${idx}, ${oIdx}, true)" 
+                                class="px-1.5 py-0.5 text-xs font-bold ${opt.isSub ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}" title="サブ項目にする">＞</button>
+                      </div>
+
+                      <span class="text-xs font-bold ${opt.isSub ? 'text-emerald-700' : 'text-slate-400'}">
+                        ${opt.isSub ? '↳ サブ' : 'メイン'}
+                      </span>
+
+                      <input type="text" value="${escapeHtml(opt.text)}" 
+                             oninput="updateOptionText(${idx}, ${oIdx}, this.value, false)" 
+                             onchange="updateOptionText(${idx}, ${oIdx}, this.value, true)" 
+                             placeholder="選択肢のテキスト" 
+                             class="flex-1 min-w-[110px] text-xs p-1 border border-slate-300 rounded font-medium">
+
+                      <div class="flex items-center gap-1">
+                        ${opt.image ? `
+                          <img src="${opt.image}" class="w-8 h-8 rounded border object-contain bg-white">
+                          <button type="button" onclick="removeOptionImage(${idx}, ${oIdx})" class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-1 rounded font-bold">🗑️</button>
+                        ` : `
+                          <label class="cursor-pointer text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded font-bold border border-slate-300">
+                            🖼️ 画像
+                            <input type="file" accept="image/*" onchange="handleOptionImageSelect(event, ${idx}, ${oIdx})" class="hidden">
+                          </label>
+                        `}
+                      </div>
+
+                      <button type="button" onclick="removeOption(${idx}, ${oIdx})" class="p-1 text-slate-400 hover:text-rose-600 rounded text-xs ml-auto">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <button type="button" onclick="addOption(${idx})" class="mt-2 text-xs font-bold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-dashed border-blue-300 w-full justify-center bg-white flex items-center gap-1">
+                ➕ 選択肢を追加
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1 text-xs border-t border-dashed border-slate-200">
+              <label class="flex items-center gap-1.5 font-bold cursor-pointer text-slate-700">
+                <input type="checkbox" ${sec.hasInput?'checked':''} onchange="updateSectionField(${idx}, 'hasInput', this.checked, true)" class="w-4 h-4 text-blue-600">
+                補足自由記述欄をつける
+              </label>
+              ${sec.hasInput ? `
+                <input type="text" value="${escapeHtml(sec.inputLabel)}" 
+                       oninput="updateSectionField(${idx}, 'inputLabel', this.value, false)" 
+                       onchange="updateSectionField(${idx}, 'inputLabel', this.value, true)" 
+                       class="flex-1 p-1.5 border border-slate-300 rounded-lg text-xs">
+              ` : ''}
+            </div>
+          </div>
+        `;
+        listContainer.appendChild(item);
+      });
+    }
+
+    function toggleCollapse(idx) {
+      state.sections[idx].isCollapsed = !state.sections[idx].isCollapsed;
+      renderEditor();
+    }
+
+    function duplicateSection(idx) {
+      const copy = JSON.parse(JSON.stringify(state.sections[idx]));
+      copy.id = "sec_" + Date.now();
+      copy.stepName = `${copy.stepName} (コピー)`;
+      copy.isCollapsed = false;
+      state.sections.splice(idx + 1, 0, copy);
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function addSectionBelow(idx) {
+      const colors = ['emerald', 'blue', 'amber', 'purple', 'teal', 'rose'];
+      const nextIdx = state.sections.length + 1;
+      state.sections.splice(idx + 1, 0, {
+        id: 'sec_' + Date.now(),
+        stepName: `ステップ ${nextIdx}`,
+        title: `新しい項目 ${nextIdx}`,
+        color: colors[(idx + 1) % colors.length],
+        isCollapsed: false,
+        options: [
+          { text: "メイン項目 1", isSub: false, image: "" },
+          { text: "サブ項目 A", isSub: true, image: "" },
+          { text: "メイン項目 2", isSub: false, image: "" }
+        ],
+        hasInput: true,
+        inputLabel: "自由入力："
+      });
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function updateStateFromUI(shouldSaveHistory = true) {
+      state.title = document.getElementById('cfg-title').value;
+      state.subtitle = document.getElementById('cfg-subtitle').value;
+      state.hasPhotoSection = document.getElementById('cfg-hasPhoto').checked;
+      state.hasMemoSection = document.getElementById('cfg-hasMemo').checked;
+      state.memoTitle = document.getElementById('cfg-memoTitle').value;
+      state.speechTitle = document.getElementById('cfg-speechTitle').value;
+      state.speechTemplate = document.getElementById('cfg-speechTemplate').value;
+
+      const photoSettingBox = document.getElementById('photo-setting-box');
+      if (state.hasPhotoSection) photoSettingBox.classList.remove('hidden');
+      else photoSettingBox.classList.add('hidden');
+
+      if (shouldSaveHistory) saveStateToHistory();
+      renderPreview();
+    }
+
+    function updateSectionField(idx, field, value, shouldSaveHistory = true) {
+      state.sections[idx][field] = value;
+      if (shouldSaveHistory) saveStateToHistory();
+      renderPreview();
+      
+      if (field === 'stepName') {
+        updateSpeechTemplate();
+        renderInsertButtons();
+      } else if (field === 'color') {
+        updateSpeechTemplate();
+        renderInsertButtons();
+        if (shouldSaveHistory) renderEditor();
+      } else if (field === 'hasInput') {
+        if (shouldSaveHistory) renderEditor();
+      }
+    }
+
+    function toggleOptionSub(secIdx, optIdx, isSub) {
+      state.sections[secIdx].options[optIdx] = normalizeOption(state.sections[secIdx].options[optIdx]);
+      state.sections[secIdx].options[optIdx].isSub = isSub;
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function updateOptionText(secIdx, optIdx, text, shouldSaveHistory = true) {
+      state.sections[secIdx].options[optIdx] = normalizeOption(state.sections[secIdx].options[optIdx]);
+      state.sections[secIdx].options[optIdx].text = text;
+      if (shouldSaveHistory) saveStateToHistory();
+      renderPreview();
+    }
+
+    function handleOptionImageSelect(e, secIdx, optIdx) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        state.sections[secIdx].options[optIdx] = normalizeOption(state.sections[secIdx].options[optIdx]);
+        state.sections[secIdx].options[optIdx].image = evt.target.result;
+        saveStateToHistory();
+        renderEditor();
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeOptionImage(secIdx, optIdx) {
+      state.sections[secIdx].options[optIdx] = normalizeOption(state.sections[secIdx].options[optIdx]);
+      state.sections[secIdx].options[optIdx].image = '';
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function addOption(secIdx) {
+      state.sections[secIdx].options.push({ text: `新しい項目`, isSub: false, image: "" });
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function removeOption(secIdx, optIdx) {
+      if (state.sections[secIdx].options.length <= 1) {
+        alert('選択肢は最低1つ必要です。');
+        return;
+      }
+      state.sections[secIdx].options.splice(optIdx, 1);
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function addSection() {
+      const colors = ['emerald', 'blue', 'amber', 'purple', 'teal', 'rose'];
+      const nextIdx = state.sections.length + 1;
+      state.sections.push({
+        id: 'sec_' + Date.now(),
+        stepName: `ステップ ${nextIdx}`,
+        title: `新しい項目 ${nextIdx}`,
+        color: colors[(nextIdx - 1) % colors.length],
+        isCollapsed: false,
+        options: [
+          { text: "メイン選択肢", isSub: false, image: "" },
+          { text: "サブ選択肢", isSub: true, image: "" }
+        ],
+        hasInput: true,
+        inputLabel: "自由入力："
+      });
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function removeSection(idx) {
+      if (confirm('このステップを削除しますか？')) {
+        state.sections.splice(idx, 1);
+        saveStateToHistory();
+        renderEditor();
+        renderPreview();
+      }
+    }
+
+    function moveSection(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.sections.length) return;
+      const temp = state.sections[idx];
+      state.sections[idx] = state.sections[target];
+      state.sections[target] = temp;
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function applyImage(dataUrl) {
+      state.imageData = dataUrl;
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function clearImage() {
+      state.imageData = "";
+      saveStateToHistory();
+      renderEditor();
+      renderPreview();
+    }
+
+    function handleImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => applyImage(evt.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    async function pasteImageFromClipboard() {
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const reader = new FileReader();
+            reader.onload = (e) => applyImage(e.target.result);
+            reader.readAsDataURL(blob);
+            return;
+          }
+        }
+        alert('クリップボードに画像がありません');
+      } catch (err) {
+        alert('Ctrl + V をお試しください。');
+      }
+    }
+
+    function setupPasteEventListener() {
+      document.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf('image') !== -1) {
+            const blob = items[i].getAsFile();
+            const reader = new FileReader();
+            reader.onload = (evt) => applyImage(evt.target.result);
+            reader.readAsDataURL(blob);
+            break;
+          }
+        }
+      });
+    }
+
+    function groupOptions(options) {
+      const groups = [];
+      let currentGroup = null;
+
+      options.forEach((optObj, idx) => {
+        const opt = normalizeOption(optObj);
+        if (!opt.isSub || !currentGroup) {
+          currentGroup = {
+            parent: { ...opt, index: idx },
+            subs: []
+          };
+          groups.push(currentGroup);
+        } else {
+          currentGroup.subs.push({ ...opt, index: idx });
+        }
+      });
+      return groups;
+    }
+
+    function renderPreview() {
+      const container = document.getElementById('preview-container');
+      
+      let html = `
+        <header class="border-b-2 border-emerald-300 pb-2 mb-4">
+          <div class="flex justify-between items-end">
+            <h1 class="text-lg font-black text-emerald-900">${formatText(state.title)}</h1>
+            <span class="text-xs text-slate-500">${formatText(state.subtitle)}</span>
+          </div>
+        </header>
+        <div class="space-y-4">
+      `;
+
+      state.sections.forEach((sec) => {
+        const colors = getColorClasses(sec.color);
+        const groups = groupOptions(sec.options);
+
+        html += `
+          <div class="${colors.bg} border-2 ${colors.border} rounded-2xl p-4 relative text-xs">
+            <span class="${colors.badge} text-white font-bold text-xs px-3 py-1 rounded-full inline-block mb-2 shadow-xs">
+              ${formatText(sec.stepName)}
+            </span>
+            <h3 class="text-sm font-bold text-slate-800 mb-3">${formatText(sec.title)}</h3>
+            
+            <div class="space-y-2 mb-3">
+              ${groups.map((group, gIdx) => {
+                const parent = group.parent;
+                const hasSubs = group.subs.length > 0;
+                const radioName = `prev_sec_${sec.id}`;
+                const isFirstGroup = (gIdx === 0);
+
+                return `
+                  <div class="space-y-2">
+                    ${hasSubs ? `
+                      <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 font-bold text-slate-700 shadow-xs cursor-pointer hover:bg-slate-100 transition-all"
+                           onclick="toggleSubDisplay('${sec.id}', ${gIdx}, true); updatePreviewSpeechText();">
+                        <span class="text-slate-400 text-sm">📂</span>
+                        ${parent.image ? `<img src="${parent.image}" class="w-12 h-12 object-contain rounded border bg-white">` : ''}
+                        <span>${formatText(parent.text)} <span class="text-[10px] text-slate-400 font-normal ml-1">（タップしてひらく）</span></span>
+                      </div>
+                    ` : `
+                      <label class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 font-bold text-slate-800 shadow-xs cursor-pointer hover:border-emerald-400 transition-all">
+                        <input type="radio" name="${radioName}" value="${escapeHtml(parent.text)}" 
+                               ${isFirstGroup ? 'checked' : ''} 
+                               onchange="toggleSubDisplay('${sec.id}', ${gIdx}, false); updatePreviewSpeechText();"> 
+                        ${parent.image ? `<img src="${parent.image}" class="w-12 h-12 object-contain rounded border bg-white">` : ''}
+                        <span>${formatText(parent.text)}</span>
+                      </label>
+                    `}
+
+                    ${hasSubs ? `
+                      <div id="sub_box_${sec.id}_${gIdx}" class="sub-group-${sec.id} pl-4 space-y-2 ${isFirstGroup ? '' : 'hidden'}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          ${group.subs.map((sub, sIdx) => `
+                            <label class="bg-white p-2 rounded-xl border border-slate-200 ${colors.subBorder} flex items-center gap-2 font-medium text-slate-700 shadow-xs cursor-pointer hover:border-emerald-400 transition-all">
+                              <input type="radio" name="${radioName}" value="${escapeHtml(sub.text)}" 
+                                     ${isFirstGroup && sIdx === 0 ? 'checked' : ''} 
+                                     onchange="keepParentSubActive('${sec.id}', ${gIdx}); updatePreviewSpeechText();"> 
+                              ${sub.image ? `<img src="${sub.image}" class="w-10 h-10 object-contain rounded border bg-white">` : ''}
+                              <span>${formatText(sub.text)}</span>
+                            </label>
+                          `).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${sec.hasInput ? `
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center gap-2 mt-3">
+                <span class="font-bold text-slate-600 whitespace-nowrap">${formatText(sec.inputLabel)}</span>
+                <input type="text" id="prev_input_${sec.id}" oninput="updatePreviewSpeechText()" placeholder="自由入力..." class="w-full text-xs p-1.5 border rounded-lg focus:outline-none">
+              </div>
+            ` : ''}
+          </div>
+        `;
+      });
+
+      if (state.hasPhotoSection) {
+        html += `
+          <div class="bg-rose-50/50 border-2 border-rose-200 rounded-2xl p-4 text-xs text-center">
+            <span class="font-bold text-rose-800 block mb-2">📷 写真・イラスト</span>
+            ${state.imageData ? `
+              <img src="${state.imageData}" class="img-300-sq mx-auto rounded-xl border-2 border-slate-200 shadow-sm bg-white">
+            ` : `
+              <div class="p-6 bg-white border-2 border-dashed border-rose-200 rounded-xl text-slate-400">（写真を選択すると表示されます）</div>
+            `}
+          </div>
+        `;
+      }
+
+      if (state.hasMemoSection) {
+        html += `
+          <div class="bg-teal-50/50 border-2 border-teal-200 rounded-2xl p-4 text-xs">
+            <span class="font-bold text-teal-900 block mb-2">✏️ ${formatText(state.memoTitle)}</span>
+            <textarea id="prev_free_memo" oninput="updatePreviewSpeechText()" placeholder="メモを入力..." rows="2" class="w-full p-2 border border-slate-200 rounded-xl text-xs bg-white"></textarea>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="bg-slate-800 text-white p-4 rounded-2xl shadow-xl mt-6 font-sans">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <h3 class="font-bold text-amber-400 text-sm flex items-center gap-1.5">
+              <span>🎤</span> <span>${formatText(state.speechTitle)}</span>
+            </h3>
+            <div class="text-[10px] text-slate-400">※プレビュー簡易表示</div>
+          </div>
+          
+          <div class="bg-slate-900/60 border border-slate-700/60 p-3 rounded-xl mb-4 space-y-2 text-xs text-slate-200">
+            <div id="prev-template-visual" class="space-y-1"></div>
+          </div>
+
+          <div class="bg-slate-700/40 border-2 border-slate-600/50 p-3 rounded-xl">
+            <h4 class="text-[10px] text-amber-300 font-bold mb-2 flex items-center gap-1">📝 できあがった ぶんしょう</h4>
+            <p id="prev-full-speech-paragraph" class="text-xs leading-relaxed text-white whitespace-pre-wrap"></p>
+          </div>
+        </div>
+      `;
+
+      html += `</div>`;
+      container.innerHTML = html;
+      updatePreviewSpeechText();
+    }
+
+    function updatePreviewSpeechText() {
+      const rawTemplate = state.speechTemplate || '';
+      
+      const darkColorClasses = {
+        emerald: 'text-emerald-400 decoration-emerald-500/50',
+        blue: 'text-blue-400 decoration-blue-500/50',
+        amber: 'text-amber-400 decoration-amber-500/50',
+        purple: 'text-purple-400 decoration-purple-500/50',
+        rose: 'text-rose-400 decoration-rose-500/50',
+        teal: 'text-teal-400 decoration-teal-500/50'
+      };
+
+      let templateHtml = escapeHtml(rawTemplate).replace(/\n/g, '<br>');
+      let finalHtml = escapeHtml(rawTemplate).replace(/\n/g, '<br>');
+      
+      state.sections.forEach(sec => {
+        const rad = document.querySelector('input[name="prev_sec_' + sec.id + '"]:checked');
+        const inputElem = document.getElementById('prev_input_' + sec.id);
+        const inputVal = inputElem ? inputElem.value.trim() : '';
+        
+        let part = '';
+        if (rad) part += rad.value;
+        if (inputVal) part += (part ? ' (' : '') + inputVal + (part ? ')' : '');
+        
+        const cssClasses = darkColorClasses[sec.color] || darkColorClasses.emerald;
+        const colorText = cssClasses.split(' ')[0];
+        
+        const searchStr = '{' + escapeHtml(sec.stepName) + '}';
+        
+        templateHtml = templateHtml.split(searchStr).join(`<span class="${colorText} font-bold">【${escapeHtml(sec.stepName)}】</span>`);
+        
+        const displayPart = part || '_____';
+        finalHtml = finalHtml.split(searchStr).join(`<span class="${cssClasses} font-bold underline underline-offset-4">${escapeHtml(displayPart)}</span>`);
+      });
+
+      if (state.hasMemoSection) {
+        const memoElem = document.getElementById('prev_free_memo');
+        const memoVal = memoElem ? memoElem.value.trim() : '';
+        const memoTitleName = escapeHtml(state.memoTitle || '自由メモ');
+        
+        const searchMemo = '{' + memoTitleName + '}';
+        const searchFreeMemo = '{自由メモ}';
+        const displayMemo = memoVal || '_____';
+        
+        templateHtml = templateHtml.split(searchMemo).join(`<span class="text-teal-400 font-bold">【${memoTitleName}】</span>`);
+        templateHtml = templateHtml.split(searchFreeMemo).join(`<span class="text-teal-400 font-bold">【自由メモ】</span>`);
+        
+        finalHtml = finalHtml.split(searchMemo).join(`<span class="text-teal-400 font-bold underline underline-offset-4">${escapeHtml(displayMemo)}</span>`);
+        finalHtml = finalHtml.split(searchFreeMemo).join(`<span class="text-teal-400 font-bold underline underline-offset-4">${escapeHtml(displayMemo)}</span>`);
+      }
+
+      templateHtml = templateHtml.replace(/\{([^}]+)\}/g, '<span class="text-slate-400 font-bold">【$1】</span>');
+      finalHtml = finalHtml.replace(/\{([^}]+)\}/g, '<span class="text-slate-500">_____</span>');
+
+      // ★ 右側プレビュー用に <漢字,かんじ> を <ruby> に変換
+      const rubyRegex = /&lt;([^,]+?),([^&>]+?)&gt;/g;
+      templateHtml = templateHtml.replace(rubyRegex, '<ruby>$1<rt>$2</rt></ruby>');
+      finalHtml = finalHtml.replace(rubyRegex, '<ruby>$1<rt>$2</rt></ruby>');
+
+      const tmplBox = document.getElementById('prev-template-visual');
+      if (tmplBox) tmplBox.innerHTML = templateHtml;
+
+      const resBox = document.getElementById('prev-full-speech-paragraph');
+      if (resBox) resBox.innerHTML = finalHtml;
+    }
+
+    window.toggleSubDisplay = function(secId, activeGroupIdx, autoSelectFirstChild = false) {
+      const subBoxes = document.querySelectorAll('.sub-group-' + secId);
+      subBoxes.forEach((box) => box.classList.add('hidden'));
+      const activeBox = document.getElementById('sub_box_' + secId + '_' + activeGroupIdx);
+      if (activeBox) {
+        activeBox.classList.remove('hidden');
+        if (autoSelectFirstChild) {
+          const firstRadio = activeBox.querySelector('input[type="radio"]');
+          if (firstRadio) firstRadio.checked = true;
+        }
+      }
+    }
+
+    window.keepParentSubActive = function(secId, activeGroupIdx) {
+      window.toggleSubDisplay(secId, activeGroupIdx, false);
+    }
+
+    async function saveProjectJSON() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      const safeTitle = (state.title || 'ワークシート').trim().replace(/[\\/:*?"<>|]/g, '_').replace(/<|>/g, '');
+      const defaultFileName = `${safeTitle}.json`;
+
+      if ('showSaveFilePicker' in window) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: defaultFileName,
+            types: [{
+              description: 'JSON ファイル',
+              accept: { 'application/json': ['.json'] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+          console.warn('File System Access API 未対応またはエラー:', err);
+        }
+      }
+
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonStr);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", defaultFileName);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    async function loadProjectJSON(event) {
+      let file = event?.target?.files?.[0];
+      
+      if (!file && 'showOpenFilePicker' in window) {
+        try {
+          const [handle] = await window.showOpenFilePicker({
+            types: [{
+              description: 'JSON ファイル',
+              accept: { 'application/json': ['.json'] }
+            }]
+          });
+          file = await handle.getFile();
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+          console.warn('File System Access API エラー:', err);
+        }
+      }
+
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          state = JSON.parse(e.target.result);
+          saveStateToHistory();
+          renderEditor();
+          renderPreview();
+          alert('設定データを読み込みました！');
+        } catch (err) {
+          alert('JSONファイルの読み込みに失敗しました。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function exportHTML() {
+      const generatedHTML = buildStandaloneHTML(state);
+      const safeTitle = (state.title || 'ワークシート').trim().replace(/[\\/:*?"<>|]/g, '_').replace(/<|>/g, '');
+      const defaultFileName = `${safeTitle}.html`;
+
+      if ('showSaveFilePicker' in window) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: defaultFileName,
+            types: [{
+              description: 'HTML ファイル',
+              accept: { 'text/html': ['.html', '.htm'] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(generatedHTML);
+          await writable.close();
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+          console.warn('File System Access API 未対応またはエラー:', err);
+        }
+      }
+
+      const blob = new Blob([generatedHTML], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = defaultFileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function buildStandaloneHTML(cfg) {
+      return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(cfg.title)}</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
+  <style>
+    @media print {
+      body { background: white !important; }
+      .no-print { display: none !important; }
+      section { break-inside: avoid; page-break-inside: avoid; }
+      [class*="sub-group-"] { display: block !important; }
+    }
+    .shadow-custom { box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.08); }
+    .img-300-sq {
+      max-width: 300px;
+      max-height: 300px;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    /* ルビの調整用 */
+    ruby { ruby-align: center; }
+    rt { font-size: 0.6em; color: #94a3b8; user-select: none; }
+  </style>
+</head>
+<body class="bg-emerald-50/40 text-slate-800 font-sans min-h-screen p-3 md:p-8">
+  <div class="sticky top-0 z-50 max-w-3xl mx-auto mb-4 flex flex-wrap justify-between items-center gap-2 bg-white p-3 rounded-xl shadow-custom no-print">
+    <div class="text-xs md:text-sm font-bold text-emerald-800">${formatText(cfg.subtitle)}</div>
+      <div class="flex flex-wrap gap-2">
+      <button onclick="saveData()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">💾 一時保存</button>
+      <button onclick="loadData()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">📂 読み込み</button>
+      <button onclick="downloadPDF()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">📄 PDF保存</button>
+      <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow transition">🖨️ 印刷（A4）</button>
+      <button onclick="clearForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-1.5 px-3 rounded-lg transition">🔄 クリア</button>
+    </div>
+  </div>
+
+  <main id="printable-area" class="max-w-3xl mx-auto bg-white p-4 md:p-8 rounded-3xl border-4 border-emerald-300 shadow-custom">
+    <header class="border-b-4 border-dashed border-emerald-200 pb-3 mb-6 flex justify-between items-end">
+      <h1 class="text-xl md:text-2xl font-black text-emerald-900">${formatText(cfg.title)}</h1>
+      <div class="text-xs md:text-sm font-bold text-slate-500">年 組 なまえ：___________________</div>
+    </header>
+
+    <div class="space-y-6">
+      ${cfg.sections.map((sec) => {
+        const c = getColorClasses(sec.color);
+        const groups = groupOptions(sec.options);
+
+        return `
+        <section class="bg-emerald-50/30 border-2 border-emerald-200 rounded-2xl p-4 md:p-5 relative">
+          <div class="absolute -top-3.5 left-5 ${c.badge} text-white font-bold text-xs px-3 py-1 rounded-full shadow-xs">${formatText(sec.stepName)}</div>
+          <h2 class="text-base font-bold ${c.text} mt-1 mb-3">${formatText(sec.title)}</h2>
+          
+          <div class="space-y-3 mb-3">
+            ${groups.map((group, gIdx) => {
+              const parent = group.parent;
+              const hasSubs = group.subs.length > 0;
+              const radioName = `sec_${sec.id}`;
+              const isFirstGroup = (gIdx === 0);
+
+              return `
+                <div class="space-y-2">
+                  ${hasSubs ? `
+                    <div class="bg-slate-50 p-3 rounded-xl border-2 border-slate-200 flex items-center gap-2.5 font-bold text-slate-700 shadow-xs cursor-pointer hover:bg-slate-100 transition-all text-sm md:text-base"
+                         onclick="toggleSubDisplay('${sec.id}', ${gIdx}, true); updateSpeechText();">
+                      <span class="text-slate-400">📂</span>
+                      ${parent.image ? `<img src="${parent.image}" class="w-12 h-12 md:w-16 md:h-16 object-contain rounded-lg border bg-white">` : ''}
+                      <span>${formatText(parent.text)} <span class="text-xs text-slate-400 font-normal ml-1">（タップしてひらく）</span></span>
+                    </div>
+                  ` : `
+                    <label class="bg-white p-3 rounded-xl border-2 border-slate-200 flex items-center gap-2.5 font-bold text-slate-800 shadow-xs cursor-pointer hover:border-emerald-400 transition-all text-sm md:text-base">
+                      <input type="radio" name="${radioName}" value="${escapeHtml(parent.text)}" 
+                             ${isFirstGroup ? 'checked' : ''} 
+                             onchange="toggleSubDisplay('${sec.id}', ${gIdx}, false); updateSpeechText();"> 
+                      ${parent.image ? `<img src="${parent.image}" class="w-12 h-12 md:w-16 md:h-16 object-contain rounded-lg border bg-white">` : ''}
+                      <span>${formatText(parent.text)}</span>
+                    </label>
+                  `}
+
+                  ${hasSubs ? `
+                    <div id="sub_box_${sec.id}_${gIdx}" class="sub-group-${sec.id} pl-4 space-y-2 ${isFirstGroup ? '' : 'hidden'}">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${group.subs.map((sub, sIdx) => `
+                          <label class="bg-white p-2.5 rounded-xl border-2 border-slate-200 ${c.subBorder} flex items-center gap-2 font-bold text-slate-700 shadow-xs cursor-pointer hover:border-emerald-400 transition-all text-xs md:text-sm">
+                            <input type="radio" name="${radioName}" value="${escapeHtml(sub.text)}" 
+                                   ${isFirstGroup && sIdx === 0 ? 'checked' : ''} 
+                                   onchange="keepParentSubActive('${sec.id}', ${gIdx}); updateSpeechText();"> 
+                            ${sub.image ? `<img src="${sub.image}" class="w-12 h-12 object-contain rounded border bg-white">` : ''}
+                            <span>${formatText(sub.text)}</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${sec.hasInput ? `
+            <div class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs md:text-sm mt-3">
+              <span class="font-bold text-slate-600 whitespace-nowrap">${formatText(sec.inputLabel)}</span>
+              <input type="text" id="input_${sec.id}" oninput="updateSpeechText()" class="w-full p-1.5 border rounded-lg focus:outline-none">
+            </div>
+          ` : ''}
+        </section>
+        `;
+      }).join('')}
+
+      ${cfg.hasPhotoSection ? `
+        <section class="bg-rose-50/50 border-2 border-rose-200 rounded-2xl p-4 md:p-5 text-center">
+          <h2 class="text-base font-bold text-rose-900 mb-3">📷 写真やイラストをはろう！</h2>
+          <div class="bg-white p-4 rounded-2xl border border-rose-200 flex flex-col items-center">
+            <div id="img_preview_box" class="${cfg.imageData ? '' : 'hidden'} mb-3 text-center">
+              <img id="img_preview" src="${cfg.imageData || ''}" class="img-300-sq mx-auto rounded-xl border-2 border-slate-200 bg-white">
+              <button onclick="removePhoto()" class="mt-2 text-xs bg-rose-100 text-rose-700 px-3 py-1 rounded-full font-bold no-print">🗑️ 削除</button>
+            </div>
+            <div class="flex gap-2 no-print">
+              <label class="cursor-pointer bg-rose-500 text-white font-bold text-xs py-2 px-4 rounded-xl shadow">
+                📁 ファイルから選ぶ
+                <input type="file" accept="image/*" onchange="handlePhoto(event)" class="hidden">
+              </label>
+            </div>
+          </div>
+        </section>
+      ` : ''}
+
+      ${cfg.hasMemoSection ? `
+        <section class="bg-teal-50/50 border-2 border-teal-200 rounded-2xl p-4 md:p-5">
+          <h2 class="text-base font-bold text-teal-900 mb-2">✏️ ${formatText(cfg.memoTitle)}</h2>
+          <textarea id="free_memo" oninput="updateSpeechText()" rows="2" placeholder="自由に入力してね" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs md:text-sm bg-white"></textarea>
+        </section>
+      ` : ''}
+
+      <section id="speech-card-container" class="bg-slate-800 text-white p-4 md:p-6 rounded-2xl shadow-xl mt-8 font-sans transition-all">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <h3 class="font-bold text-amber-400 text-base md:text-lg flex items-center gap-2">
+            <span>🎤</span> <span id="display_speech_title">${formatText(cfg.speechTitle || 'スピーチ原稿')}</span>
+          </h3>
+          <div class="flex gap-2 no-print">
+            <button onclick="copyToClipboard()" class="bg-slate-600 hover:bg-slate-500 text-slate-100 text-xs font-bold py-2 px-3 rounded-lg shadow-md flex items-center gap-1.5 transition">📋 ぶんしょうを コピー</button>
+            <button id="speakBtn" onclick="speakText()" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-black text-xs py-2 px-3 rounded-lg shadow-md flex items-center gap-1.5 transition">🔊 おんせいで きく</button>
+            <button id="stopBtn" onclick="stopSpeech()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-2 px-3 rounded-lg shadow-md hidden transition">⏹️ 止める</button>
+          </div>
+        </div>
+        
+        <div class="bg-slate-900/60 border border-slate-700/60 p-4 md:p-5 rounded-xl mb-5 space-y-2 text-sm leading-relaxed text-slate-200 shadow-inner">
+           <div id="template-visual" class="space-y-1.5"></div>
+        </div>
+
+        <div class="bg-slate-700/40 border-2 border-slate-600/50 p-4 md:p-5 rounded-xl">
+          <h4 class="text-xs text-amber-300 font-bold mb-3 flex items-center gap-1">📝 できあがった ぶんしょう <span class="text-slate-400 font-normal ml-1">(そのまま つかえる原稿)</span></h4>
+          <p id="full-speech-paragraph" class="text-sm md:text-base leading-relaxed text-white whitespace-pre-wrap"></p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    function toggleSubDisplay(secId, activeGroupIdx, autoSelectFirstChild) {
+      const subBoxes = document.querySelectorAll('.sub-group-' + secId);
+      subBoxes.forEach(function(box) { box.classList.add('hidden'); });
+
+      const activeBox = document.getElementById('sub_box_' + secId + '_' + activeGroupIdx);
+      if (activeBox) {
+        activeBox.classList.remove('hidden');
+        if (autoSelectFirstChild) {
+          const firstRadio = activeBox.querySelector('input[type="radio"]');
+          if (firstRadio) firstRadio.checked = true;
+        }
+      }
+    }
+
+    function keepParentSubActive(secId, activeGroupIdx) {
+      toggleSubDisplay(secId, activeGroupIdx, false);
+    }
+
+    function handlePhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = function(evt) {
+        document.getElementById('img_preview').src = evt.target.result;
+        document.getElementById('img_preview_box').classList.remove('hidden');
+      };
+      r.readAsDataURL(file);
+    }
+
+    function removePhoto() {
+      if (document.getElementById('img_preview')) document.getElementById('img_preview').src = '';
+      if (document.getElementById('img_preview_box')) document.getElementById('img_preview_box').classList.add('hidden');
+    }
+
+    function updateSpeechText() {
+      const sections = ${JSON.stringify(cfg.sections)};
+      const hasMemo = ${JSON.stringify(cfg.hasMemoSection)};
+      const memoTitle = ${JSON.stringify(cfg.memoTitle || '自由メモ')};
+      const rawTemplate = ${JSON.stringify(cfg.speechTemplate || '')};
+      
+      const darkColorClasses = {
+        emerald: 'text-emerald-400 decoration-emerald-500/50',
+        blue: 'text-blue-400 decoration-blue-500/50',
+        amber: 'text-amber-400 decoration-amber-500/50',
+        purple: 'text-purple-400 decoration-purple-500/50',
+        rose: 'text-rose-400 decoration-rose-500/50',
+        teal: 'text-teal-400 decoration-teal-500/50'
+      };
+
+      let templateHtml = rawTemplate.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\\n/g, '<br>');
+      let finalHtml = templateHtml;
+      
+      sections.forEach(sec => {
+        const rad = document.querySelector('input[name="sec_' + sec.id + '"]:checked');
+        const inputElem = document.getElementById('input_' + sec.id);
+        const inputVal = inputElem ? inputElem.value.trim() : '';
+        
+        let part = '';
+        if (rad) part += rad.value;
+        if (inputVal) part += (part ? ' (' : '') + inputVal + (part ? ')' : '');
+
+        const cssClasses = darkColorClasses[sec.color] || darkColorClasses.emerald;
+        const colorText = cssClasses.split(' ')[0];
+        const stepNameEscaped = sec.stepName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        
+        const searchStr = '{' + stepNameEscaped + '}';
+        
+        templateHtml = templateHtml.split(searchStr).join('<span class="' + colorText + ' font-bold">【' + stepNameEscaped + '】</span>');
+        
+        const displayPart = part || '_____';
+        const escapedDisplayPart = displayPart.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        finalHtml = finalHtml.split(searchStr).join('<span class="' + cssClasses + ' font-bold underline underline-offset-4">' + escapedDisplayPart + '</span>');
+      });
+
+      if (hasMemo) {
+        const memoElem = document.getElementById('free_memo');
+        const memoVal = memoElem ? memoElem.value.trim() : '';
+        const memoTitleEscaped = memoTitle.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        
+        const searchMemo = '{' + memoTitleEscaped + '}';
+        const searchFreeMemo = '{自由メモ}';
+        const displayMemo = memoVal || '_____';
+        const escapedDisplayMemo = displayMemo.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        
+        templateHtml = templateHtml.split(searchMemo).join('<span class="text-teal-400 font-bold">【' + memoTitleEscaped + '】</span>');
+        templateHtml = templateHtml.split(searchFreeMemo).join('<span class="text-teal-400 font-bold">【自由メモ】</span>');
+        
+        finalHtml = finalHtml.split(searchMemo).join('<span class="text-teal-400 font-bold underline underline-offset-4">' + escapedDisplayMemo + '</span>');
+        finalHtml = finalHtml.split(searchFreeMemo).join('<span class="text-teal-400 font-bold underline underline-offset-4">' + escapedDisplayMemo + '</span>');
+      }
+
+      templateHtml = templateHtml.replace(/\\{([^}]+)\\}/g, '<span class="text-slate-400 font-bold">【$1】</span>');
+      finalHtml = finalHtml.replace(/\\{([^}]+)\\}/g, '<span class="text-slate-500">_____</span>');
+
+      // ★ 書き出し後のHTMLでも <漢字,かんじ> を <ruby> に変換
+      const rubyRegex = /&lt;([^,]+?),([^&>]+?)&gt;/g;
+      templateHtml = templateHtml.replace(rubyRegex, '<ruby>$1<rt>$2</rt></ruby>');
+      finalHtml = finalHtml.replace(rubyRegex, '<ruby>$1<rt>$2</rt></ruby>');
+
+      const tmplBox = document.getElementById('template-visual');
+      if (tmplBox) tmplBox.innerHTML = templateHtml;
+      
+      const resultBox = document.getElementById('full-speech-paragraph');
+      if (resultBox) {
+        resultBox.innerHTML = finalHtml;
+      }
+    }
+
+    function speakText() {
+      if (!('speechSynthesis' in window)) {
+        alert('お使いのブラウザは音声読み上げに対応していません。');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const txt = document.getElementById('full-speech-paragraph').innerText;
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'ja-JP';
+      u.rate = 0.85;
+      u.onstart = () => {
+        document.getElementById('speakBtn').classList.add('hidden');
+        document.getElementById('stopBtn').classList.remove('hidden');
+      };
+      u.onend = u.onerror = () => {
+        document.getElementById('speakBtn').classList.remove('hidden');
+        document.getElementById('stopBtn').classList.add('hidden');
+      };
+      window.speechSynthesis.speak(u);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('speakBtn').classList.remove('hidden');
+      document.getElementById('stopBtn').classList.add('hidden');
+    }
+
+    function copyToClipboard() {
+      const txt = document.getElementById('full-speech-paragraph').innerText;
+      navigator.clipboard.writeText(txt).then(() => alert('原稿をコピーしました！'));
+    }
+
+    function downloadPDF() {
+      const element = document.getElementById('printable-area');
+      const opt = {
+        margin:       [5, 5, 5, 5],
+        filename:     document.title + '.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    function saveData() {
+      const data = {};
+      document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+        if (el.id) data[el.id] = el.value;
+      });
+      document.querySelectorAll('input[type="radio"]').forEach(el => {
+        if (el.checked) data[el.name] = el.value;
+      });
+      const imgElem = document.getElementById('img_preview');
+      if (imgElem && imgElem.src && imgElem.src.startsWith('data:image')) {
+        data.imageSrc = imgElem.src;
+      }
+      try {
+        localStorage.setItem('ws_data_' + document.title, JSON.stringify(data));
+        alert('入力内容を一時保存しました！\\n（次回「読み込み」ボタンで復元できます）');
+      } catch(e) {
+        alert('保存に失敗しました。');
+      }
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem('ws_data_' + document.title);
+      if (!saved) {
+        alert('保存されたデータがありません。');
+        return;
+      }
+      try {
+        const data = JSON.parse(saved);
+        document.querySelectorAll('input[type="text"], textarea').forEach(el => {
+          if (el.id && data[el.id] !== undefined) el.value = data[el.id];
+        });
+        document.querySelectorAll('input[type="radio"]').forEach(el => {
+          if (data[el.name] !== undefined && el.value === data[el.name]) {
+            el.checked = true;
+            el.dispatchEvent(new Event('change'));
+          }
+        });
+        if (data.imageSrc) {
+          const imgElem = document.getElementById('img_preview');
+          if (imgElem) {
+            imgElem.src = data.imageSrc;
+            document.getElementById('img_preview_box').classList.remove('hidden');
+          }
+        } else {
+          removePhoto();
+        }
+        updateSpeechText();
+        alert('データを読み込みました！');
+      } catch(e) {
+        alert('データの読み込みに失敗しました。');
+      }
+    }
+
+    function clearForm() {
+      if (!confirm('入力内容をすべてクリアしますか？')) return;
+      stopSpeech();
+      removePhoto();
+      document.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+      document.querySelectorAll('textarea').forEach(t => t.value = '');
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+      updateSpeechText();
+    }
+
+    window.onload = updateSpeechText;
+  <\/script>
+</body>
+</html>
+    `;
+    }
+  </script>
+</body>
+</html>
