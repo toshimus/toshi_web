@@ -51,6 +51,16 @@
         -webkit-user-select: none;
     }
 
+    /* ルビの見た目調整 */
+    ruby {
+        ruby-align: center;
+    }
+    rt {
+        font-size: 0.48em;
+        font-weight: bold;
+        line-height: 1;
+    }
+
     .problem-container {
         display: flex;
         flex-direction: column;
@@ -104,18 +114,19 @@
 
     .hint-badge {
         position: absolute;
-        bottom: 8px;
+        bottom: 6px;
         left: 50%;
         transform: translateX(-50%);
         background-color: #fff3cd;
         color: #856404;
         border: 2px solid #ffeeba;
         border-radius: 20px;
-        padding: 4px 14px;
-        font-size: 0.92rem;
+        padding: 6px 14px 4px 14px;
+        font-size: 0.9rem;
         font-weight: bold;
         white-space: nowrap;
         display: none;
+        line-height: 1.6;
     }
     .hint-badge.visible {
         display: block;
@@ -128,17 +139,18 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 16px;
+        gap: 14px;
     }
 
     .shape-tag {
         display: inline-block;
-        padding: 6px 18px;
-        border-radius: 20px;
-        font-size: 1.15rem;
+        padding: 8px 20px 5px 20px;
+        border-radius: 22px;
+        font-size: 1.2rem;
         font-weight: bold;
         color: #ffffff;
         background-color: #3498db;
+        line-height: 1.5;
     }
     .shape-tag.iso { background-color: #2980b9; }
     .shape-tag.equi { background-color: #27ae60; }
@@ -155,15 +167,15 @@
     }
 
     .prompt-main {
-        font-size: 1.55rem;
+        font-size: 1.5rem;
         font-weight: bold;
         color: #2c3e50;
-        line-height: 1.45;
+        line-height: 1.85;
     }
 
     .prompt-highlight {
         color: #e74c3c;
-        font-size: 1.75rem;
+        font-size: 1.7rem;
     }
 
     .selected-status {
@@ -171,17 +183,18 @@
         background-color: #eaf6ff;
         border: 2px solid #74b9ff;
         border-radius: 12px;
-        padding: 12px 14px;
+        padding: 12px 14px 10px 14px;
         text-align: center;
         box-sizing: border-box;
         font-size: 1.25rem;
         font-weight: bold;
         color: #1b4f72;
+        line-height: 1.6;
     }
 
     .reset-sel-btn {
         width: 100%;
-        height: 46px;
+        height: 48px;
         font-size: 1.15rem;
         font-weight: bold;
         border: 2px solid #95a5a6;
@@ -251,11 +264,15 @@
 
     .instruction-red {
         color: red;
-        font-size: 1.08rem;
+        font-size: 1.05rem;
         font-weight: bold;
         text-align: center;
         margin-top: 2px;
-        line-height: 1.4;
+        line-height: 1.75;
+    }
+
+    .question-title {
+        line-height: 1.7;
     }
 </style>
 </head>
@@ -266,10 +283,10 @@
 
             <!-- スタート画面 -->
             <div id="start-screen" class="start-screen">
-                <h1>三角形の辺や角を選ぼう</h1>
+                <h1><ruby>三角形<rt>さんかくけい</rt></ruby>の<ruby>辺<rt>へん</rt></ruby>や<ruby>角<rt>かく</rt></ruby>を<ruby>選<rt>えら</rt></ruby>ぼう</h1>
                 <button id="start-btn" class="start-btn">スタート</button>
                 <div style="margin-top: 30px; text-align: center;">
-                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ戻る</a>
+                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
                 </div>
             </div>
 
@@ -278,13 +295,13 @@
                 <div class="top-nav">
                     <div class="toggle-group">
                         <label class="settings-toggle"><input type="checkbox" id="speech-checkbox" checked> スピーチON</label>
-                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> 効果音ON</label>
+                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> <ruby>効果音<rt>こうかおん</rt></ruby>ON</label>
                     </div>
-                    <a href="index.html" class="back-btn">メニューへ戻る</a>
+                    <a href="index.html" class="back-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
                 </div>
 
                 <div id="status-bar" class="status-bar"></div>
-                <h1 id="question-title" class="question-title">・ 三角形の図をタップして、あてはまる 辺 や 角 を選びましょう！</h1>
+                <h1 id="question-title" class="question-title">・ <ruby>三角形<rt>さんかくけい</rt></ruby>の<ruby>図<rt>ず</rt></ruby>をタップして、あてはまる <ruby>辺<rt>へん</rt></ruby> や <ruby>角<rt>かく</rt></ruby> を<ruby>選<rt>えら</rt></ruby>びましょう！</h1>
 
                 <div id="app"></div>
                 <div id="judge-overlay" class="judge-overlay"></div>
@@ -333,8 +350,8 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        function showGuideMessage(msg, speakMsg) {
-            AppAudio.speak(speakMsg || msg);
+        function showGuideMessage(msgHtml, speakMsg) {
+            AppAudio.speak(speakMsg || msgHtml);
             let guideEl = document.getElementById('guide-toast');
             if (!guideEl) {
                 guideEl = document.createElement('div');
@@ -356,10 +373,11 @@
                     text-align: center;
                     box-shadow: 0 4px 15px rgba(0,0,0,0.3);
                     white-space: nowrap;
+                    line-height: 1.6;
                 `;
                 document.body.appendChild(guideEl);
             }
-            guideEl.textContent = msg;
+            guideEl.innerHTML = msgHtml;
             guideEl.style.opacity = '1';
             clearTimeout(guideEl.timer);
             guideEl.timer = setTimeout(() => {
@@ -374,10 +392,9 @@
            角: a0 = v0の角, a1 = v1の角, a2 = v2の角
            ========================================== */
         const SHAPES = {
-            // 二等辺三角形（頂角v0が鋭角でわかりやすい縦長）
-            // 辺e0(v0-v1)と辺e2(v2-v0)が等しい、角a1と角a2が等しい
             iso: {
                 tag: '二等辺三角形',
+                tagHtml: '<ruby>二等辺三角形<rt>にとうへんさんかくけい</rt></ruby>',
                 tagClass: 'iso',
                 fill: 'rgba(135, 206, 250, 0.25)',
                 stroke: '#2980b9',
@@ -389,9 +406,9 @@
                 equalSides: [0, 2],
                 rightAngleIdx: -1
             },
-            // 正三角形（3辺・3角すべて等しい）
             equi: {
                 tag: '正三角形',
+                tagHtml: '<ruby>正三角形<rt>せいさんかくけい</rt></ruby>',
                 tagClass: 'equi',
                 fill: 'rgba(130, 224, 170, 0.25)',
                 stroke: '#27ae60',
@@ -403,9 +420,9 @@
                 equalSides: [0, 1, 2],
                 rightAngleIdx: -1
             },
-            // 直角三角形（v0が直角、v0-v1が短辺、v0-v2が長辺、v1-v2が斜辺＝最長）
             right: {
                 tag: '直角三角形',
+                tagHtml: '<ruby>直角三角形<rt>ちょっかくさんかくけい</rt></ruby>',
                 tagClass: 'right',
                 fill: 'rgba(195, 155, 211, 0.25)',
                 stroke: '#8e44ad',
@@ -424,72 +441,72 @@
                 shapeKey: 'iso',
                 targetType: 'side',
                 correctIndices: [0, 2],
-                promptHtml: '長さが同じ<br><span class="prompt-highlight">2つの「辺」</span>を選ぼう！',
+                promptHtml: '<ruby>長<rt>なが</rt></ruby>さが<ruby>同<rt>おな</rt></ruby>じ<br><span class="prompt-highlight">2つの「<ruby>辺<rt>へん</rt></ruby>」</span>を<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'にとうへんさんかくけいの、ながさが おなじ ふたつの へん を えらびましょう。',
-                hintText: 'ヒント：二等辺三角形は、長い2つの辺の長さが同じだよ',
+                hintHtml: 'ヒント：<ruby>二等辺三角形<rt>にとうへんさんかくけい</rt></ruby>は、<ruby>長<rt>なが</rt></ruby>い2つの<ruby>辺<rt>へん</rt></ruby>の<ruby>長<rt>なが</rt></ruby>さが<ruby>同<rt>おな</rt></ruby>じだよ',
                 hintSpeech: 'にとうへんさんかくけいは、ながい ふたつの へんの ながさが おなじ だよ。'
             },
             {
                 shapeKey: 'iso',
                 targetType: 'angle',
                 correctIndices: [1, 2],
-                promptHtml: '大きさが同じ<br><span class="prompt-highlight">2つの「角」</span>を選ぼう！',
+                promptHtml: '<ruby>大<rt>おお</rt></ruby>きさが<ruby>同<rt>おな</rt></ruby>じ<br><span class="prompt-highlight">2つの「<ruby>角<rt>かく</rt></ruby>」</span>を<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'にとうへんさんかくけいの、おおきさが おなじ ふたつの かく を えらびましょう。',
-                hintText: 'ヒント：同じ長さの辺と向かい合う2つの角が同じ大きさだよ',
+                hintHtml: 'ヒント：<ruby>同<rt>おな</rt></ruby>じ<ruby>長<rt>なが</rt></ruby>さの<ruby>辺<rt>へん</rt></ruby>と<ruby>向<rt>む</rt></ruby>かい<ruby>合<rt>あ</rt></ruby>う2つの<ruby>角<rt>かく</rt></ruby>が<ruby>同<rt>おな</rt></ruby>じ<ruby>大<rt>おお</rt></ruby>きさだよ',
                 hintSpeech: 'おなじ ながさの へんの したにある ふたつの かくが おなじ おおきさ だよ。'
             },
             {
                 shapeKey: 'iso',
                 targetType: 'side',
                 correctIndices: [1],
-                promptHtml: 'いちばん短い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                promptHtml: 'いちばん<ruby>短<rt>みじか</rt></ruby>い<br><span class="prompt-highlight">1つの「<ruby>辺<rt>へん</rt></ruby>」</span>を<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'にとうへんさんかくけいの、いちばん みじかい へん を ひとつ えらびましょう。',
-                hintText: 'ヒント：同じ長さの2つの辺ではない、のこりの1本だよ',
+                hintHtml: 'ヒント：<ruby>同<rt>おな</rt></ruby>じ<ruby>長<rt>なが</rt></ruby>さの2つの<ruby>辺<rt>へん</rt></ruby>ではない、のこりの1<ruby>本<rt>ぽん</rt></ruby>だよ',
                 hintSpeech: 'おなじ ながさの ふたつの へん では ない、のこりの いっぽん だよ。'
             },
             {
                 shapeKey: 'equi',
                 targetType: 'side',
                 correctIndices: [0, 1, 2],
-                promptHtml: '長さが同じ<br><span class="prompt-highlight">「辺」をすべて</span>選ぼう！',
+                promptHtml: '<ruby>長<rt>なが</rt></ruby>さが<ruby>同<rt>おな</rt></ruby>じ<br><span class="prompt-highlight">「<ruby>辺<rt>へん</rt></ruby>」をすべて</span><ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'せいさんかくけいの、ながさが おなじ へん を すべて えらびましょう。',
-                hintText: 'ヒント：正三角形は、3つの辺すべての長さが同じだよ',
+                hintHtml: 'ヒント：<ruby>正三角形<rt>せいさんかくけい</rt></ruby>は、3つの<ruby>辺<rt>へん</rt></ruby>すべての<ruby>長<rt>なが</rt></ruby>さが<ruby>同<rt>おな</rt></ruby>じだよ',
                 hintSpeech: 'せいさんかくけいは、みっつの へん すべての ながさが おなじ だよ。'
             },
             {
                 shapeKey: 'equi',
                 targetType: 'angle',
                 correctIndices: [0, 1, 2],
-                promptHtml: '大きさが同じ<br><span class="prompt-highlight">「角」をすべて</span>選ぼう！',
+                promptHtml: '<ruby>大<rt>おお</rt></ruby>きさが<ruby>同<rt>おな</rt></ruby>じ<br><span class="prompt-highlight">「<ruby>角<rt>かく</rt></ruby>」をすべて</span><ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'せいさんかくけいの、おおきさが おなじ かく を すべて えらびましょう。',
-                hintText: 'ヒント：正三角形は、3つの角すべての大きさが同じ（60°）だよ',
+                hintHtml: 'ヒント：<ruby>正三角形<rt>せいさんかくけい</rt></ruby>は、3つの<ruby>角<rt>かく</rt></ruby>すべての<ruby>大<rt>おお</rt></ruby>きさが<ruby>同<rt>おな</rt></ruby>じ（60°）だよ',
                 hintSpeech: 'せいさんかくけいは、みっつの かく すべての おおきさが おなじ だよ。'
             },
             {
                 shapeKey: 'right',
                 targetType: 'angle',
                 correctIndices: [0],
-                promptHtml: '<span class="prompt-highlight">直角（90°）の「角」</span>を<br>1つ選ぼう！',
+                promptHtml: '<span class="prompt-highlight"><ruby>直角<rt>ちょっかく</rt></ruby>（90°）の「<ruby>角<rt>かく</rt></ruby>」</span>を<br>1つ<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'ちょっかくさんかくけいの、ちょっかく の かく を ひとつ えらびましょう。',
-                hintText: 'ヒント：かどが「L」の形にまっすぐ交わっている角が直角だよ',
+                hintHtml: 'ヒント：かどが「L」の<ruby>形<rt>かたち</rt></ruby>にまっすぐ<ruby>交<rt>まじ</rt></ruby>わっている<ruby>角<rt>かく</rt></ruby>が<ruby>直角<rt>ちょっかく</rt></ruby>だよ',
                 hintSpeech: 'かどが える の かたちに まっすぐ まじわっている かく が ちょっかく だよ。'
             },
             {
                 shapeKey: 'right',
                 targetType: 'side',
                 correctIndices: [1],
-                promptHtml: 'いちばん長い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                promptHtml: 'いちばん<ruby>長<rt>なが</rt></ruby>い<br><span class="prompt-highlight">1つの「<ruby>辺<rt>へん</rt></ruby>」</span>を<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'ちょっかくさんかくけいの、いちばん ながい へん を ひとつ えらびましょう。',
-                hintText: 'ヒント：直角の角と向かい合っている辺がいちばん長いよ',
+                hintHtml: 'ヒント：<ruby>直角<rt>ちょっかく</rt></ruby>の<ruby>角<rt>かく</rt></ruby>と<ruby>向<rt>む</rt></ruby>かい<ruby>合<rt>あ</rt></ruby>っている<ruby>辺<rt>へん</rt></ruby>がいちばん<ruby>長<rt>なが</rt></ruby>いよ',
                 hintSpeech: 'ちょっかく の かく と むかいあっている へん が いちばん ながいよ。'
             },
             {
                 shapeKey: 'right',
                 targetType: 'side',
                 correctIndices: [0],
-                promptHtml: 'いちばん短い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                promptHtml: 'いちばん<ruby>短<rt>みじか</rt></ruby>い<br><span class="prompt-highlight">1つの「<ruby>辺<rt>へん</rt></ruby>」</span>を<ruby>選<rt>えら</rt></ruby>ぼう！',
                 speech: 'ちょっかくさんかくけいの、いちばん みじかい へん を ひとつ えらびましょう。',
-                hintText: 'ヒント：3つの辺の長さをよく見くらべてみよう',
+                hintHtml: 'ヒント：3つの<ruby>辺<rt>へん</rt></ruby>の<ruby>長<rt>なが</rt></ruby>さをよく<ruby>見<rt>み</rt></ruby>くらべてみよう',
                 hintSpeech: 'みっつの へんの ながさを よく みくらべてみよう。'
             }
         ];
@@ -504,7 +521,6 @@
         }
 
         function generateProblems() {
-            // 8種類＋代表的な2問（二等辺の辺・直角の角）を追加して全10問
             const pool = [
                 ...PROBLEM_TEMPLATES,
                 PROBLEM_TEMPLATES[0],
@@ -550,7 +566,6 @@
             const shape = SHAPES[prob.shapeKey];
             const polyStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 
-            // 辺の描画（e0: 0-1, e1: 1-2, e2: 2-0）
             let sidesMarkup = '';
             const sidePairs = [[0, 1], [1, 2], [2, 0]];
             sidePairs.forEach(([i1, i2], sIdx) => {
@@ -560,14 +575,12 @@
                 const strokeCol = isSelected ? '#e74c3c' : shape.stroke;
                 const strokeW = isSelected ? 10 : 4.5;
 
-                // 辺本体
                 sidesMarkup += `
                     <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}"
                           x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
                           stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" />
                 `;
 
-                // 辺を選ぶ問題のときは、タップしやすい透明の太いヒットエリアと選択丸マークを追加
                 if (prob.targetType === 'side') {
                     const mx = (p1.x + p2.x) / 2;
                     const my = (p1.y + p2.y) / 2;
@@ -589,7 +602,6 @@
                 }
             });
 
-            // 角の描画（角を選ぶ問題のときは3つの角にタップ可能な扇形を配置）
             let anglesMarkup = '';
             if (prob.targetType === 'angle') {
                 for (let aIdx = 0; aIdx < 3; aIdx++) {
@@ -613,7 +625,6 @@
 
                     const dPath = `M ${A.x.toFixed(1)} ${A.y.toFixed(1)} L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${arcR} ${arcR} 0 0 ${sweep} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} Z`;
 
-                    // クリックしやすいように少し大きめの透明扇形も重ねる
                     const hitR = 62;
                     const hp1 = { x: A.x + uAB.x * hitR, y: A.y + uAB.y * hitR };
                     const hp2 = { x: A.x + uAC.x * hitR, y: A.y + uAC.y * hitR };
@@ -626,7 +637,6 @@
                 }
             }
 
-            // ヒント描画（等長マークや直角マーク）
             let hintMarkup = '';
             if (showHint) {
                 if (shape.rightAngleIdx >= 0) {
@@ -650,7 +660,6 @@
                         const u = unitVec(p1, p2);
                         const nx = -u.y;
                         const ny = u.x;
-                        // 選択丸と重ならないよう、少しずらした位置に等長マークを配置
                         const txBase = p1.x + (p2.x - p1.x) * 0.32;
                         const tyBase = p1.y + (p2.y - p1.y) * 0.32;
                         [-4, 4].forEach(off => {
@@ -689,16 +698,16 @@
                 const clearMsg = document.createElement('div');
                 clearMsg.className = 'clear-message';
 
-                let htmlContent = `<h2>全10問合格！！</h2>`;
+                let htmlContent = `<h2><ruby>全<rt>ぜん</rt></ruby>10<ruby>問合格<rt>もんごうかく</rt></ruby>！！</h2>`;
                 htmlContent += `<div class="final-result-details">`;
-                htmlContent += `<div>間違えた回数： <strong>${mistakeCount}</strong> 回</div>`;
+                htmlContent += `<div><ruby>間違<rt>まちが</rt></ruby>えた<ruby>回数<rt>かいすう</rt></ruby>： <strong>${mistakeCount}</strong> <ruby>回<rt>かい</rt></ruby></div>`;
                 if (mistakeCount === 0) {
-                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！素晴らしい成績です。</div>`;
+                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！<ruby>素晴<rt>すば</rt></ruby>らしい<ruby>成績<rt>せいせき</rt></ruby>です。</div>`;
                 }
                 htmlContent += `</div>`;
                 htmlContent += `<div style="margin-top: 25px;">`;
-                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう一度挑戦する</button>`;
-                htmlContent += `<a href="index.html" class="menu-btn">メニューへ戻る</a>`;
+                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう<ruby>一度挑戦<rt>いちどちょうせん</rt></ruby>する</button>`;
+                htmlContent += `<a href="index.html" class="menu-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>`;
                 htmlContent += `</div>`;
 
                 clearMsg.innerHTML = htmlContent;
@@ -709,7 +718,7 @@
 
             document.getElementById('status-bar').style.display = 'block';
             document.getElementById('question-title').style.display = 'block';
-            document.getElementById('status-bar').textContent = `第 ${currentIndex + 1} 問 / 全 10 問`;
+            document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
 
             const prob = problems[currentIndex];
             const shape = SHAPES[prob.shapeKey];
@@ -735,7 +744,7 @@
 
             const hintBadge = document.createElement('div');
             hintBadge.className = 'hint-badge';
-            hintBadge.textContent = prob.hintText;
+            hintBadge.innerHTML = prob.hintHtml;
             figureArea.appendChild(hintBadge);
 
             // 右側：コントロールパネル
@@ -744,7 +753,7 @@
 
             const shapeTag = document.createElement('div');
             shapeTag.className = `shape-tag ${shape.tagClass}`;
-            shapeTag.textContent = shape.tag;
+            shapeTag.innerHTML = shape.tagHtml;
             controlPanel.appendChild(shapeTag);
 
             const promptCard = document.createElement('div');
@@ -758,7 +767,7 @@
 
             const resetBtn = document.createElement('button');
             resetBtn.className = 'reset-sel-btn';
-            resetBtn.textContent = 'えらび直す';
+            resetBtn.innerHTML = 'えらび<ruby>直<rt>なお</rt></ruby>す';
             controlPanel.appendChild(resetBtn);
 
             const actionRow = document.createElement('div');
@@ -782,17 +791,19 @@
 
             const instruction = document.createElement('div');
             instruction.className = 'instruction-red';
-            instruction.textContent = prob.targetType === 'side'
-                ? '※三角形の「辺」をタップすると赤くなります。もう一度タップすると取り消せます。'
-                : '※三角形の「角（かど）」をタップすると赤くなります。もう一度タップすると取り消せます。';
+            instruction.innerHTML = prob.targetType === 'side'
+                ? '※<ruby>三角形<rt>さんかくけい</rt></ruby>の「<ruby>辺<rt>へん</rt></ruby>」をタップすると<ruby>赤<rt>あか</rt></ruby>くなります。もう<ruby>一度<rt>いちど</rt></ruby>タップすると<ruby>取<rt>と</rt></ruby>り<ruby>消<rt>け</rt></ruby>せます。'
+                : '※<ruby>三角形<rt>さんかくけい</rt></ruby>の「<ruby>角<rt>かく</rt></ruby>（かど）」をタップすると<ruby>赤<rt>あか</rt></ruby>くなります。もう<ruby>一度<rt>いちど</rt></ruby>タップすると<ruby>取<rt>と</rt></ruby>り<ruby>消<rt>け</rt></ruby>せます。';
             container.appendChild(instruction);
 
             appContainer.appendChild(container);
 
             function updateSVG() {
                 svgHost.innerHTML = buildTriangleSVG(prob, pts, selectedSet, hintShown);
-                const unitLabel = prob.targetType === 'side' ? '本の辺' : 'つの角';
-                statusBox.textContent = `いま選んでいる数： ${selectedSet.size} ${unitLabel}`;
+                const unitHtml = prob.targetType === 'side'
+                    ? '<ruby>本<rt>ほん</rt></ruby>の<ruby>辺<rt>へん</rt></ruby>'
+                    : 'つの<ruby>角<rt>かく</rt></ruby>';
+                statusBox.innerHTML = `いま<ruby>選<rt>えら</rt></ruby>んでいる<ruby>数<rt>かず</rt></ruby>： ${selectedSet.size} ${unitHtml}`;
 
                 svgHost.querySelectorAll('.clickable-item').forEach(el => {
                     el.addEventListener('click', (e) => {
@@ -826,7 +837,9 @@
 
             checkBtn.addEventListener('click', () => {
                 if (selectedSet.size === 0) {
-                    const msg = prob.targetType === 'side' ? '辺をタップして選んでね！' : '角をタップして選んでね！';
+                    const msg = prob.targetType === 'side'
+                        ? '<ruby>辺<rt>へん</rt></ruby>をタップして<ruby>選<rt>えら</rt></ruby>んでね！'
+                        : '<ruby>角<rt>かく</rt></ruby>をタップして<ruby>選<rt>えら</rt></ruby>んでね！';
                     const spk = prob.targetType === 'side' ? 'へんを たっぷして えらんでね' : 'かくを たっぷして えらんでね';
                     showGuideMessage(msg, spk);
                     return;
