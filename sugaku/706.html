@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>三角形の辺や角を選ぼう</title>
+
+<!-- 共通スタイルの読み込み -->
+<link rel="stylesheet" href="app-common.css">
+
+<style>
+    /* 画面全体（黒い余白部分） */
+    html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        background-color: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* デバイスサイズに合わせて伸縮するラッパー */
+    #canvas-wrapper {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* 内部の仮想キャンバス（固定解像度の画面: 1024x768） */
+    .app-body {
+        width: 1024px;
+        height: 768px;
+        background-color: #ffffff;
+        position: relative;
+        transform-origin: center center;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+
+        font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+        color: #333;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .problem-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 問題表示エリア（左：三角形SVG、右：問題カード＆操作パネル） */
+    .quiz-layout {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 24px;
+        background-color: #f9f9f9;
+        padding: 18px 26px;
+        border-radius: 12px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin: 4px 0 12px 0;
+    }
+
+    /* SVGキャンバス枠 */
+    .figure-area {
+        width: 500px;
+        height: 400px;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .figure-svg {
+        width: 480px;
+        height: 360px;
+        display: block;
+    }
+
+    .clickable-item {
+        cursor: pointer;
+    }
+
+    .hint-badge {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #fff3cd;
+        color: #856404;
+        border: 2px solid #ffeeba;
+        border-radius: 20px;
+        padding: 4px 14px;
+        font-size: 0.92rem;
+        font-weight: bold;
+        white-space: nowrap;
+        display: none;
+    }
+    .hint-badge.visible {
+        display: block;
+    }
+
+    /* 右側：情報＆操作パネル */
+    .control-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    .shape-tag {
+        display: inline-block;
+        padding: 6px 18px;
+        border-radius: 20px;
+        font-size: 1.15rem;
+        font-weight: bold;
+        color: #ffffff;
+        background-color: #3498db;
+    }
+    .shape-tag.iso { background-color: #2980b9; }
+    .shape-tag.equi { background-color: #27ae60; }
+    .shape-tag.right { background-color: #8e44ad; }
+
+    .prompt-card {
+        width: 100%;
+        background-color: #fff8e7;
+        border: 3px solid #f39c12;
+        border-radius: 14px;
+        padding: 16px 14px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .prompt-main {
+        font-size: 1.55rem;
+        font-weight: bold;
+        color: #2c3e50;
+        line-height: 1.45;
+    }
+
+    .prompt-highlight {
+        color: #e74c3c;
+        font-size: 1.75rem;
+    }
+
+    .selected-status {
+        width: 100%;
+        background-color: #eaf6ff;
+        border: 2px solid #74b9ff;
+        border-radius: 12px;
+        padding: 12px 14px;
+        text-align: center;
+        box-sizing: border-box;
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #1b4f72;
+    }
+
+    .reset-sel-btn {
+        width: 100%;
+        height: 46px;
+        font-size: 1.15rem;
+        font-weight: bold;
+        border: 2px solid #95a5a6;
+        background-color: #ffffff;
+        color: #555;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 3px 0 #95a5a6;
+        touch-action: manipulation;
+    }
+    .reset-sel-btn:active {
+        transform: translateY(3px);
+        box-shadow: none;
+    }
+
+    /* 操作ボタン行（ヒント・できた！） */
+    .action-row {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .hint-btn {
+        flex: 1;
+        height: 68px;
+        font-size: 1.45rem;
+        font-weight: bold;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #ffffff;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .check-btn {
+        flex: 1.5;
+        height: 68px;
+        font-size: 1.8rem;
+        cursor: pointer;
+        border: 2px solid #00bfff;
+        background-color: #00bfff;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 10px;
+        outline: none;
+        box-shadow: 0 5px 0 #0088cc;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .check-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .check-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .instruction-red {
+        color: red;
+        font-size: 1.08rem;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 2px;
+        line-height: 1.4;
+    }
+</style>
+</head>
+<body>
+
+    <div id="canvas-wrapper">
+        <div class="app-body">
+
+            <!-- スタート画面 -->
+            <div id="start-screen" class="start-screen">
+                <h1>三角形の辺や角を選ぼう</h1>
+                <button id="start-btn" class="start-btn">スタート</button>
+                <div style="margin-top: 30px; text-align: center;">
+                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ戻る</a>
+                </div>
+            </div>
+
+            <!-- メイン画面 -->
+            <div id="main-content" style="display: none;">
+                <div class="top-nav">
+                    <div class="toggle-group">
+                        <label class="settings-toggle"><input type="checkbox" id="speech-checkbox" checked> スピーチON</label>
+                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> 効果音ON</label>
+                    </div>
+                    <a href="index.html" class="back-btn">メニューへ戻る</a>
+                </div>
+
+                <div id="status-bar" class="status-bar"></div>
+                <h1 id="question-title" class="question-title">・ 三角形の図をタップして、あてはまる 辺 や 角 を選びましょう！</h1>
+
+                <div id="app"></div>
+                <div id="judge-overlay" class="judge-overlay"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 共通JavaScriptの読み込み -->
+    <script src="app-common.js"></script>
+
+    <script>
+        // === 共通JS未読み込み環境用の安全フォールバック ===
+        if (typeof AppAudio === 'undefined') {
+            window.AppAudio = {
+                speak: function(text) {
+                    const cb = document.getElementById('speech-checkbox');
+                    if (cb && !cb.checked) return;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const uttr = new SpeechSynthesisUtterance(text);
+                        uttr.lang = 'ja-JP';
+                        window.speechSynthesis.speak(uttr);
+                    }
+                },
+                playQ: function() {},
+                playOk: function() {},
+                playNg: function() {}
+            };
+        }
+        if (typeof AppLogger === 'undefined') {
+            window.AppLogger = { save: function() {} };
+        }
+
+        // === 仮想キャンバスの自動スケール処理 ===
+        let currentScale = 1;
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const appBody = document.querySelector('.app-body');
+            if (!wrapper || !appBody) return;
+            const scaleX = wrapper.clientWidth / 1024;
+            const scaleY = wrapper.clientHeight / 768;
+            currentScale = Math.min(scaleX, scaleY);
+            appBody.style.transform = `scale(${currentScale})`;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function showGuideMessage(msg, speakMsg) {
+            AppAudio.speak(speakMsg || msg);
+            let guideEl = document.getElementById('guide-toast');
+            if (!guideEl) {
+                guideEl = document.createElement('div');
+                guideEl.id = 'guide-toast';
+                guideEl.style.cssText = `
+                    position: fixed;
+                    bottom: 80px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background-color: rgba(44, 62, 80, 0.95);
+                    color: #fff;
+                    padding: 14px 28px;
+                    border-radius: 30px;
+                    font-size: 1.3rem;
+                    font-weight: bold;
+                    z-index: 9998;
+                    pointer-events: none;
+                    transition: opacity 0.3s ease;
+                    text-align: center;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                    white-space: nowrap;
+                `;
+                document.body.appendChild(guideEl);
+            }
+            guideEl.textContent = msg;
+            guideEl.style.opacity = '1';
+            clearTimeout(guideEl.timer);
+            guideEl.timer = setTimeout(() => {
+                guideEl.style.opacity = '0';
+            }, 2500);
+        }
+
+        /* ==========================================
+           三角形の定義と問題パターン
+           頂点: v0, v1, v2
+           辺: e0 = (v0-v1), e1 = (v1-v2), e2 = (v2-v0)
+           角: a0 = v0の角, a1 = v1の角, a2 = v2の角
+           ========================================== */
+        const SHAPES = {
+            // 二等辺三角形（頂角v0が鋭角でわかりやすい縦長）
+            // 辺e0(v0-v1)と辺e2(v2-v0)が等しい、角a1と角a2が等しい
+            iso: {
+                tag: '二等辺三角形',
+                tagClass: 'iso',
+                fill: 'rgba(135, 206, 250, 0.25)',
+                stroke: '#2980b9',
+                vertices: [
+                    { x: 0, y: -145 },
+                    { x: -85, y: 95 },
+                    { x: 85, y: 95 }
+                ],
+                equalSides: [0, 2],
+                rightAngleIdx: -1
+            },
+            // 正三角形（3辺・3角すべて等しい）
+            equi: {
+                tag: '正三角形',
+                tagClass: 'equi',
+                fill: 'rgba(130, 224, 170, 0.25)',
+                stroke: '#27ae60',
+                vertices: [
+                    { x: 0, y: -135 },
+                    { x: -117, y: 68 },
+                    { x: 117, y: 68 }
+                ],
+                equalSides: [0, 1, 2],
+                rightAngleIdx: -1
+            },
+            // 直角三角形（v0が直角、v0-v1が短辺、v0-v2が長辺、v1-v2が斜辺＝最長）
+            right: {
+                tag: '直角三角形',
+                tagClass: 'right',
+                fill: 'rgba(195, 155, 211, 0.25)',
+                stroke: '#8e44ad',
+                vertices: [
+                    { x: -115, y: 85 },
+                    { x: -115, y: -75 },
+                    { x: 125, y: 85 }
+                ],
+                equalSides: [],
+                rightAngleIdx: 0
+            }
+        };
+
+        const PROBLEM_TEMPLATES = [
+            {
+                shapeKey: 'iso',
+                targetType: 'side',
+                correctIndices: [0, 2],
+                promptHtml: '長さが同じ<br><span class="prompt-highlight">2つの「辺」</span>を選ぼう！',
+                speech: 'にとうへんさんかくけいの、ながさが おなじ ふたつの へん を えらびましょう。',
+                hintText: 'ヒント：二等辺三角形は、長い2つの辺の長さが同じだよ',
+                hintSpeech: 'にとうへんさんかくけいは、ながい ふたつの へんの ながさが おなじ だよ。'
+            },
+            {
+                shapeKey: 'iso',
+                targetType: 'angle',
+                correctIndices: [1, 2],
+                promptHtml: '大きさが同じ<br><span class="prompt-highlight">2つの「角」</span>を選ぼう！',
+                speech: 'にとうへんさんかくけいの、おおきさが おなじ ふたつの かく を えらびましょう。',
+                hintText: 'ヒント：同じ長さの辺と向かい合う2つの角が同じ大きさだよ',
+                hintSpeech: 'おなじ ながさの へんの したにある ふたつの かくが おなじ おおきさ だよ。'
+            },
+            {
+                shapeKey: 'iso',
+                targetType: 'side',
+                correctIndices: [1],
+                promptHtml: 'いちばん短い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                speech: 'にとうへんさんかくけいの、いちばん みじかい へん を ひとつ えらびましょう。',
+                hintText: 'ヒント：同じ長さの2つの辺ではない、のこりの1本だよ',
+                hintSpeech: 'おなじ ながさの ふたつの へん では ない、のこりの いっぽん だよ。'
+            },
+            {
+                shapeKey: 'equi',
+                targetType: 'side',
+                correctIndices: [0, 1, 2],
+                promptHtml: '長さが同じ<br><span class="prompt-highlight">「辺」をすべて</span>選ぼう！',
+                speech: 'せいさんかくけいの、ながさが おなじ へん を すべて えらびましょう。',
+                hintText: 'ヒント：正三角形は、3つの辺すべての長さが同じだよ',
+                hintSpeech: 'せいさんかくけいは、みっつの へん すべての ながさが おなじ だよ。'
+            },
+            {
+                shapeKey: 'equi',
+                targetType: 'angle',
+                correctIndices: [0, 1, 2],
+                promptHtml: '大きさが同じ<br><span class="prompt-highlight">「角」をすべて</span>選ぼう！',
+                speech: 'せいさんかくけいの、おおきさが おなじ かく を すべて えらびましょう。',
+                hintText: 'ヒント：正三角形は、3つの角すべての大きさが同じ（60°）だよ',
+                hintSpeech: 'せいさんかくけいは、みっつの かく すべての おおきさが おなじ だよ。'
+            },
+            {
+                shapeKey: 'right',
+                targetType: 'angle',
+                correctIndices: [0],
+                promptHtml: '<span class="prompt-highlight">直角（90°）の「角」</span>を<br>1つ選ぼう！',
+                speech: 'ちょっかくさんかくけいの、ちょっかく の かく を ひとつ えらびましょう。',
+                hintText: 'ヒント：かどが「L」の形にまっすぐ交わっている角が直角だよ',
+                hintSpeech: 'かどが える の かたちに まっすぐ まじわっている かく が ちょっかく だよ。'
+            },
+            {
+                shapeKey: 'right',
+                targetType: 'side',
+                correctIndices: [1],
+                promptHtml: 'いちばん長い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                speech: 'ちょっかくさんかくけいの、いちばん ながい へん を ひとつ えらびましょう。',
+                hintText: 'ヒント：直角の角と向かい合っている辺がいちばん長いよ',
+                hintSpeech: 'ちょっかく の かく と むかいあっている へん が いちばん ながいよ。'
+            },
+            {
+                shapeKey: 'right',
+                targetType: 'side',
+                correctIndices: [0],
+                promptHtml: 'いちばん短い<br><span class="prompt-highlight">1つの「辺」</span>を選ぼう！',
+                speech: 'ちょっかくさんかくけいの、いちばん みじかい へん を ひとつ えらびましょう。',
+                hintText: 'ヒント：3つの辺の長さをよく見くらべてみよう',
+                hintSpeech: 'みっつの へんの ながさを よく みくらべてみよう。'
+            }
+        ];
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function generateProblems() {
+            // 8種類＋代表的な2問（二等辺の辺・直角の角）を追加して全10問
+            const pool = [
+                ...PROBLEM_TEMPLATES,
+                PROBLEM_TEMPLATES[0],
+                PROBLEM_TEMPLATES[5]
+            ];
+            const rotations = [0, 30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+            return shuffle(pool).map(tpl => ({
+                ...tpl,
+                rotation: rotations[Math.floor(Math.random() * rotations.length)],
+                flipX: Math.random() < 0.5
+            }));
+        }
+
+        function computeTransformedPoints(shape, rotation, flipX) {
+            const cx = 240;
+            const cy = 180;
+            const raw = shape.vertices;
+            const gx = (raw[0].x + raw[1].x + raw[2].x) / 3;
+            const gy = (raw[0].y + raw[1].y + raw[2].y) / 3;
+            const rad = rotation * Math.PI / 180;
+            const cosR = Math.cos(rad);
+            const sinR = Math.sin(rad);
+
+            return raw.map(v => {
+                let x = v.x - gx;
+                let y = v.y - gy;
+                if (flipX) x = -x;
+                return {
+                    x: cx + (x * cosR - y * sinR),
+                    y: cy + (x * sinR + y * cosR)
+                };
+            });
+        }
+
+        function unitVec(from, to) {
+            const dx = to.x - from.x;
+            const dy = to.y - from.y;
+            const len = Math.hypot(dx, dy) || 1;
+            return { x: dx / len, y: dy / len };
+        }
+
+        function buildTriangleSVG(prob, pts, selectedSet, showHint) {
+            const shape = SHAPES[prob.shapeKey];
+            const polyStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+            // 辺の描画（e0: 0-1, e1: 1-2, e2: 2-0）
+            let sidesMarkup = '';
+            const sidePairs = [[0, 1], [1, 2], [2, 0]];
+            sidePairs.forEach(([i1, i2], sIdx) => {
+                const p1 = pts[i1];
+                const p2 = pts[i2];
+                const isSelected = (prob.targetType === 'side' && selectedSet.has(sIdx));
+                const strokeCol = isSelected ? '#e74c3c' : shape.stroke;
+                const strokeW = isSelected ? 10 : 4.5;
+
+                // 辺本体
+                sidesMarkup += `
+                    <line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}"
+                          x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+                          stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" />
+                `;
+
+                // 辺を選ぶ問題のときは、タップしやすい透明の太いヒットエリアと選択丸マークを追加
+                if (prob.targetType === 'side') {
+                    const mx = (p1.x + p2.x) / 2;
+                    const my = (p1.y + p2.y) / 2;
+                    sidesMarkup += `
+                        <line class="clickable-item" data-idx="${sIdx}"
+                              x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}"
+                              x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}"
+                              stroke="transparent" stroke-width="34" stroke-linecap="round" />
+                        <circle class="clickable-item" data-idx="${sIdx}"
+                                cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="15"
+                                fill="${isSelected ? '#e74c3c' : '#ffffff'}"
+                                stroke="${isSelected ? '#c0392b' : shape.stroke}" stroke-width="3" />
+                        <text class="clickable-item" data-idx="${sIdx}"
+                              x="${mx.toFixed(1)}" y="${(my + 1).toFixed(1)}"
+                              text-anchor="middle" dominant-baseline="central"
+                              font-size="16" font-weight="bold"
+                              fill="${isSelected ? '#ffffff' : shape.stroke}">${isSelected ? '✓' : ''}</text>
+                    `;
+                }
+            });
+
+            // 角の描画（角を選ぶ問題のときは3つの角にタップ可能な扇形を配置）
+            let anglesMarkup = '';
+            if (prob.targetType === 'angle') {
+                for (let aIdx = 0; aIdx < 3; aIdx++) {
+                    const A = pts[aIdx];
+                    const B = pts[(aIdx + 1) % 3];
+                    const C = pts[(aIdx + 2) % 3];
+                    const uAB = unitVec(A, B);
+                    const uAC = unitVec(A, C);
+
+                    const arcR = 44;
+                    const p1 = { x: A.x + uAB.x * arcR, y: A.y + uAB.y * arcR };
+                    const p2 = { x: A.x + uAC.x * arcR, y: A.y + uAC.y * arcR };
+                    const cross = uAB.x * uAC.y - uAB.y * uAC.x;
+                    const sweep = cross >= 0 ? 1 : 0;
+
+                    const isSelected = selectedSet.has(aIdx);
+                    const fillCol = isSelected ? 'rgba(231, 76, 60, 0.55)' : 'rgba(52, 152, 219, 0.14)';
+                    const strokeCol = isSelected ? '#e74c3c' : '#7f8c8d';
+                    const strokeW = isSelected ? 4 : 2;
+                    const dashAttr = isSelected ? '' : 'stroke-dasharray="4,3"';
+
+                    const dPath = `M ${A.x.toFixed(1)} ${A.y.toFixed(1)} L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${arcR} ${arcR} 0 0 ${sweep} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} Z`;
+
+                    // クリックしやすいように少し大きめの透明扇形も重ねる
+                    const hitR = 62;
+                    const hp1 = { x: A.x + uAB.x * hitR, y: A.y + uAB.y * hitR };
+                    const hp2 = { x: A.x + uAC.x * hitR, y: A.y + uAC.y * hitR };
+                    const hitPath = `M ${A.x.toFixed(1)} ${A.y.toFixed(1)} L ${hp1.x.toFixed(1)} ${hp1.y.toFixed(1)} A ${hitR} ${hitR} 0 0 ${sweep} ${hp2.x.toFixed(1)} ${hp2.y.toFixed(1)} Z`;
+
+                    anglesMarkup += `
+                        <path d="${dPath}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="${strokeW}" ${dashAttr} stroke-linejoin="round" />
+                        <path class="clickable-item" data-idx="${aIdx}" d="${hitPath}" fill="transparent" />
+                    `;
+                }
+            }
+
+            // ヒント描画（等長マークや直角マーク）
+            let hintMarkup = '';
+            if (showHint) {
+                if (shape.rightAngleIdx >= 0) {
+                    const rIdx = shape.rightAngleIdx;
+                    const R0 = pts[rIdx];
+                    const R1 = pts[(rIdx + 1) % 3];
+                    const R2 = pts[(rIdx + 2) % 3];
+                    const v1 = unitVec(R0, R1);
+                    const v2 = unitVec(R0, R2);
+                    const sq = 22;
+                    const s1 = { x: R0.x + v1.x * sq, y: R0.y + v1.y * sq };
+                    const s2 = { x: R0.x + v2.x * sq, y: R0.y + v2.y * sq };
+                    const s3 = { x: s1.x + v2.x * sq, y: s1.y + v2.y * sq };
+                    hintMarkup += `<polyline points="${s1.x.toFixed(1)},${s1.y.toFixed(1)} ${s3.x.toFixed(1)},${s3.y.toFixed(1)} ${s2.x.toFixed(1)},${s2.y.toFixed(1)}" fill="none" stroke="#f39c12" stroke-width="4.5" stroke-linejoin="round" />`;
+                }
+                if (shape.equalSides.length > 0) {
+                    shape.equalSides.forEach(sIdx => {
+                        const [i1, i2] = sidePairs[sIdx];
+                        const p1 = pts[i1];
+                        const p2 = pts[i2];
+                        const u = unitVec(p1, p2);
+                        const nx = -u.y;
+                        const ny = u.x;
+                        // 選択丸と重ならないよう、少しずらした位置に等長マークを配置
+                        const txBase = p1.x + (p2.x - p1.x) * 0.32;
+                        const tyBase = p1.y + (p2.y - p1.y) * 0.32;
+                        [-4, 4].forEach(off => {
+                            const tx = txBase + u.x * off;
+                            const ty = tyBase + u.y * off;
+                            hintMarkup += `<line x1="${(tx - nx * 9).toFixed(1)}" y1="${(ty - ny * 9).toFixed(1)}" x2="${(tx + nx * 9).toFixed(1)}" y2="${(ty + ny * 9).toFixed(1)}" stroke="#f39c12" stroke-width="3.5" stroke-linecap="round" />`;
+                        });
+                    });
+                }
+            }
+
+            return `
+                <svg class="figure-svg" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg">
+                    <polygon points="${polyStr}" fill="${shape.fill}" stroke="none" />
+                    ${anglesMarkup}
+                    ${sidesMarkup}
+                    ${hintMarkup}
+                </svg>
+            `;
+        }
+
+        const problems = generateProblems();
+        let currentIndex = 0;
+        let mistakeCount = 0;
+        const appContainer = document.getElementById('app');
+        let problemStartTime;
+
+        function renderProblem() {
+            appContainer.innerHTML = '';
+            problemStartTime = new Date();
+
+            if (currentIndex >= problems.length) {
+                document.getElementById('status-bar').style.display = 'none';
+                document.getElementById('question-title').style.display = 'none';
+
+                const clearMsg = document.createElement('div');
+                clearMsg.className = 'clear-message';
+
+                let htmlContent = `<h2>全10問合格！！</h2>`;
+                htmlContent += `<div class="final-result-details">`;
+                htmlContent += `<div>間違えた回数： <strong>${mistakeCount}</strong> 回</div>`;
+                if (mistakeCount === 0) {
+                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！素晴らしい成績です。</div>`;
+                }
+                htmlContent += `</div>`;
+                htmlContent += `<div style="margin-top: 25px;">`;
+                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう一度挑戦する</button>`;
+                htmlContent += `<a href="index.html" class="menu-btn">メニューへ戻る</a>`;
+                htmlContent += `</div>`;
+
+                clearMsg.innerHTML = htmlContent;
+                appContainer.appendChild(clearMsg);
+                AppAudio.speak("ぜんもんごうかくです。おつかれさまでした。");
+                return;
+            }
+
+            document.getElementById('status-bar').style.display = 'block';
+            document.getElementById('question-title').style.display = 'block';
+            document.getElementById('status-bar').textContent = `第 ${currentIndex + 1} 問 / 全 10 問`;
+
+            const prob = problems[currentIndex];
+            const shape = SHAPES[prob.shapeKey];
+            const pts = computeTransformedPoints(shape, prob.rotation, prob.flipX);
+            const selectedSet = new Set();
+            let hintShown = false;
+
+            AppAudio.speak(`だい ${currentIndex + 1} もん。${prob.speech}`);
+            AppAudio.playQ();
+
+            const container = document.createElement('div');
+            container.className = 'problem-container';
+
+            const quizLayout = document.createElement('div');
+            quizLayout.className = 'quiz-layout';
+
+            // 左側：三角形エリア
+            const figureArea = document.createElement('div');
+            figureArea.className = 'figure-area';
+
+            const svgHost = document.createElement('div');
+            figureArea.appendChild(svgHost);
+
+            const hintBadge = document.createElement('div');
+            hintBadge.className = 'hint-badge';
+            hintBadge.textContent = prob.hintText;
+            figureArea.appendChild(hintBadge);
+
+            // 右側：コントロールパネル
+            const controlPanel = document.createElement('div');
+            controlPanel.className = 'control-panel';
+
+            const shapeTag = document.createElement('div');
+            shapeTag.className = `shape-tag ${shape.tagClass}`;
+            shapeTag.textContent = shape.tag;
+            controlPanel.appendChild(shapeTag);
+
+            const promptCard = document.createElement('div');
+            promptCard.className = 'prompt-card';
+            promptCard.innerHTML = `<div class="prompt-main">${prob.promptHtml}</div>`;
+            controlPanel.appendChild(promptCard);
+
+            const statusBox = document.createElement('div');
+            statusBox.className = 'selected-status';
+            controlPanel.appendChild(statusBox);
+
+            const resetBtn = document.createElement('button');
+            resetBtn.className = 'reset-sel-btn';
+            resetBtn.textContent = 'えらび直す';
+            controlPanel.appendChild(resetBtn);
+
+            const actionRow = document.createElement('div');
+            actionRow.className = 'action-row';
+
+            const hintBtn = document.createElement('button');
+            hintBtn.className = 'hint-btn';
+            hintBtn.textContent = 'ヒント';
+
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'check-btn';
+            checkBtn.textContent = 'できた！';
+
+            actionRow.appendChild(hintBtn);
+            actionRow.appendChild(checkBtn);
+            controlPanel.appendChild(actionRow);
+
+            quizLayout.appendChild(figureArea);
+            quizLayout.appendChild(controlPanel);
+            container.appendChild(quizLayout);
+
+            const instruction = document.createElement('div');
+            instruction.className = 'instruction-red';
+            instruction.textContent = prob.targetType === 'side'
+                ? '※三角形の「辺」をタップすると赤くなります。もう一度タップすると取り消せます。'
+                : '※三角形の「角（かど）」をタップすると赤くなります。もう一度タップすると取り消せます。';
+            container.appendChild(instruction);
+
+            appContainer.appendChild(container);
+
+            function updateSVG() {
+                svgHost.innerHTML = buildTriangleSVG(prob, pts, selectedSet, hintShown);
+                const unitLabel = prob.targetType === 'side' ? '本の辺' : 'つの角';
+                statusBox.textContent = `いま選んでいる数： ${selectedSet.size} ${unitLabel}`;
+
+                svgHost.querySelectorAll('.clickable-item').forEach(el => {
+                    el.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const idx = parseInt(el.getAttribute('data-idx'), 10);
+                        if (selectedSet.has(idx)) {
+                            selectedSet.delete(idx);
+                        } else {
+                            selectedSet.add(idx);
+                        }
+                        updateSVG();
+                    });
+                });
+            }
+
+            updateSVG();
+
+            resetBtn.addEventListener('click', () => {
+                selectedSet.clear();
+                updateSVG();
+            });
+
+            hintBtn.addEventListener('click', () => {
+                if (!hintShown) {
+                    hintShown = true;
+                    hintBadge.classList.add('visible');
+                    updateSVG();
+                }
+                AppAudio.speak(prob.hintSpeech);
+            });
+
+            checkBtn.addEventListener('click', () => {
+                if (selectedSet.size === 0) {
+                    const msg = prob.targetType === 'side' ? '辺をタップして選んでね！' : '角をタップして選んでね！';
+                    const spk = prob.targetType === 'side' ? 'へんを たっぷして えらんでね' : 'かくを たっぷして えらんでね';
+                    showGuideMessage(msg, spk);
+                    return;
+                }
+
+                const userArr = Array.from(selectedSet).sort((a, b) => a - b);
+                const ansArr = [...prob.correctIndices].sort((a, b) => a - b);
+                const isCorrect = (userArr.length === ansArr.length && userArr.every((v, i) => v === ansArr[i]));
+
+                AppLogger.save({
+                    storageKey: "triangle_sides_angles_history",
+                    problemType: "三角形の辺や角を選ぼう",
+                    problemContent: `${shape.tag} / ${prob.targetType} (${ansArr.join(',')})`,
+                    userAnswer: userArr.join(','),
+                    startTime: problemStartTime,
+                    endTime: new Date(),
+                    inputMethod: "図形タップ選択",
+                    isCorrect: isCorrect
+                });
+
+                const overlayJudge = document.getElementById('judge-overlay');
+                if (isCorrect) {
+                    overlayJudge.textContent = 'せいかい！';
+                    overlayJudge.className = 'judge-overlay show';
+                    AppAudio.speak("せいかい！");
+                    AppAudio.playOk();
+
+                    checkBtn.disabled = true;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                    setTimeout(() => { currentIndex++; renderProblem(); }, 1500);
+                } else {
+                    overlayJudge.textContent = 'おしい！';
+                    overlayJudge.className = 'judge-overlay incorrect show';
+                    AppAudio.speak("おしい！ もういちど よく みてね。");
+                    AppAudio.playNg();
+                    mistakeCount++;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                }
+            });
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            renderProblem();
+        });
+    </script>
+</body>
+</html>
