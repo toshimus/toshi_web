@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2枚の三角定規で角度を作ろう</title>
+
+<style>
+    /* app-common.css 未読み込み時用のフォールバック */
+    .start-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+    }
+    .start-screen h1 {
+        font-size: 2.5rem;
+        margin-bottom: 40px;
+        color: #2c3e50;
+        line-height: 1.65;
+    }
+    .start-btn {
+        font-size: 2.2rem;
+        padding: 18px 64px;
+        background-color: #2ecc71;
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 6px 0 #27ae60;
+    }
+    .start-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .menu-btn, .retry-btn {
+        display: inline-block;
+        padding: 14px 32px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #3498db;
+        border: none;
+        border-radius: 10px;
+        text-decoration: none;
+        cursor: pointer;
+        margin: 0 10px;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    }
+    .top-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .toggle-group {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+    }
+    .settings-toggle {
+        font-size: 1.05rem;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .back-btn {
+        display: inline-block;
+        padding: 8px 18px;
+        background-color: #95a5a6;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 1rem;
+    }
+    .status-bar {
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #555;
+        margin-bottom: 2px;
+    }
+    .question-title {
+        font-size: 1.5rem;
+        margin: 2px 0 8px 0;
+        color: #2c3e50;
+        line-height: 1.65;
+    }
+    .judge-overlay {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.8);
+        font-size: 4.5rem;
+        font-weight: bold;
+        color: #2ecc71;
+        background: rgba(255,255,255,0.95);
+        padding: 24px 56px;
+        border-radius: 20px;
+        border: 6px solid #2ecc71;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.2s;
+        z-index: 9999;
+    }
+    .judge-overlay.incorrect {
+        color: #e74c3c;
+        border-color: #e74c3c;
+    }
+    .judge-overlay.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    .clear-message {
+        text-align: center;
+        padding-top: 80px;
+    }
+    .clear-message h2 {
+        font-size: 3rem;
+        color: #e67e22;
+        margin-bottom: 20px;
+    }
+    .final-result-details {
+        font-size: 1.6rem;
+        margin-bottom: 20px;
+    }
+</style>
+
+<!-- 共通スタイルの読み込み -->
+<link rel="stylesheet" href="app-common.css">
+
+<style>
+    /* 画面全体（黒い余白部分） */
+    html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        background-color: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* デバイスサイズに合わせて伸縮するラッパー */
+    #canvas-wrapper {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* 内部の仮想キャンバス（固定解像度の画面: 1024x768） */
+    .app-body {
+        width: 1024px;
+        height: 768px;
+        background-color: #ffffff;
+        position: relative;
+        transform-origin: center center;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+
+        font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+        color: #333;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    ruby { ruby-align: center; }
+    rt { font-size: 0.48em; font-weight: bold; line-height: 1; }
+
+    .problem-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 問題表示エリア（左：2枚の三角定規キャンバス、右：目標＆操作パネル） */
+    .quiz-layout {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 22px;
+        background-color: #f9f9f9;
+        padding: 16px 24px;
+        border-radius: 12px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin: 4px 0 8px 0;
+    }
+
+    /* SVGキャンバス枠 */
+    .figure-area {
+        width: 510px;
+        height: 405px;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .figure-svg {
+        width: 495px;
+        height: 380px;
+        display: block;
+    }
+
+    .ruler-group {
+        cursor: pointer;
+    }
+    .ruler-group:hover polygon.ruler-body {
+        filter: brightness(0.95);
+    }
+
+    .hint-badge {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #fff3cd;
+        color: #856404;
+        border: 2px solid #ffeeba;
+        border-radius: 20px;
+        padding: 5px 14px 3px 14px;
+        font-size: 0.88rem;
+        font-weight: bold;
+        white-space: nowrap;
+        display: none;
+        line-height: 1.5;
+    }
+    .hint-badge.visible {
+        display: block;
+    }
+
+    /* 右側コントロールパネル */
+    .control-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 13px;
+    }
+
+    .target-card {
+        width: 100%;
+        background-color: #fff5f5;
+        border: 3px solid #ff6b6b;
+        border-radius: 14px;
+        padding: 10px 14px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .target-label {
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #c0392b;
+        margin-bottom: 2px;
+    }
+
+    .target-value {
+        font-size: 3.3rem;
+        font-weight: bold;
+        color: #e74c3c;
+        line-height: 1.1;
+    }
+
+    /* 現在の組み合わせ表示（ヒントON・正解時に表示） */
+    .equation-box {
+        width: 100%;
+        background-color: #eaf6ff;
+        border: 2px solid #74b9ff;
+        border-radius: 12px;
+        padding: 8px 12px;
+        text-align: center;
+        box-sizing: border-box;
+        min-height: 58px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .eq-label {
+        font-size: 0.9rem;
+        font-weight: bold;
+        color: #2980b9;
+    }
+    .eq-val {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #1b4f72;
+        margin-top: 2px;
+    }
+
+    /* 三角定規を回すボタン */
+    .rotate-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .rotate-btn {
+        width: 100%;
+        height: 54px;
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #ffffff;
+        border-radius: 10px;
+        cursor: pointer;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: transform 0.08s;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .rotate-btn.blue-btn {
+        background-color: #2980b9;
+        box-shadow: 0 4px 0 #1f618d;
+    }
+    .rotate-btn.blue-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1f618d;
+    }
+    .rotate-btn.green-btn {
+        background-color: #27ae60;
+        box-shadow: 0 4px 0 #1e8449;
+    }
+    .rotate-btn.green-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1e8449;
+    }
+
+    /* 操作ボタン行（ヒント・できた！） */
+    .action-row {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+        margin-top: 2px;
+    }
+
+    .hint-btn {
+        flex: 1;
+        height: 66px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #ffffff;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .check-btn {
+        flex: 1.4;
+        height: 66px;
+        font-size: 1.75rem;
+        cursor: pointer;
+        border: 2px solid #00bfff;
+        background-color: #00bfff;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 10px;
+        outline: none;
+        box-shadow: 0 5px 0 #0088cc;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .check-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .check-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .instruction-red {
+        color: red;
+        font-size: 1.02rem;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 2px;
+        line-height: 1.65;
+    }
+</style>
+</head>
+<body>
+
+    <div id="canvas-wrapper">
+        <div class="app-body">
+
+            <!-- スタート画面 -->
+            <div id="start-screen" class="start-screen">
+                <h1>2<ruby>枚<rt>まい</rt></ruby>の<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>で<ruby>角度<rt>かくど</rt></ruby>を<ruby>作<rt>つく</rt></ruby>ろう</h1>
+                <button id="start-btn" class="start-btn">スタート</button>
+                <div style="margin-top: 30px; text-align: center;">
+                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
+                </div>
+            </div>
+
+            <!-- メイン画面 -->
+            <div id="main-content" style="display: none;">
+                <div class="top-nav">
+                    <div class="toggle-group">
+                        <label class="settings-toggle"><input type="checkbox" id="speech-checkbox" checked> スピーチON</label>
+                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> <ruby>効果音<rt>こうかおん</rt></ruby>ON</label>
+                    </div>
+                    <a href="index.html" class="back-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
+                </div>
+
+                <div id="status-bar" class="status-bar"></div>
+                <h1 id="question-title" class="question-title">・ 2<ruby>枚<rt>まい</rt></ruby>の<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>を<ruby>組<rt>く</rt></ruby>み<ruby>合<rt>あ</rt></ruby>わせて、<ruby>角度<rt>かくど</rt></ruby>を<ruby>作<rt>つく</rt></ruby>りましょう！</h1>
+
+                <div id="app"></div>
+                <div id="judge-overlay" class="judge-overlay"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 共通JavaScriptの読み込み -->
+    <script src="app-common.js"></script>
+
+    <script>
+        // === 共通JS未読み込み環境用の安全フォールバック ===
+        if (typeof AppAudio === 'undefined') {
+            window.AppAudio = {
+                speak: function(text) {
+                    const cb = document.getElementById('speech-checkbox');
+                    if (cb && !cb.checked) return;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const uttr = new SpeechSynthesisUtterance(text);
+                        uttr.lang = 'ja-JP';
+                        window.speechSynthesis.speak(uttr);
+                    }
+                },
+                playQ: function() {},
+                playOk: function() {},
+                playNg: function() {}
+            };
+        }
+        if (typeof AppLogger === 'undefined') {
+            window.AppLogger = { save: function() {} };
+        }
+
+        // === カチッ音（Web Audio API） ===
+        const ClickSound = (function() {
+            let audioCtx = null;
+            function ensureCtx() {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+            return {
+                play: function(high) {
+                    const cb = document.getElementById('sound-checkbox');
+                    if (cb && !cb.checked) return;
+                    const ctx = ensureCtx();
+                    if (!ctx) return;
+
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(high ? 1150 : 880, now);
+                    osc.frequency.exponentialRampToValueAtTime(320, now + 0.04);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.048);
+                }
+            };
+        })();
+
+        // === 仮想キャンバスの自動スケール処理 ===
+        let currentScale = 1;
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const appBody = document.querySelector('.app-body');
+            if (!wrapper || !appBody) return;
+            const scaleX = wrapper.clientWidth / 1024;
+            const scaleY = wrapper.clientHeight / 768;
+            currentScale = Math.min(scaleX, scaleY);
+            appBody.style.transform = `scale(${currentScale})`;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const ANGLE_READINGS = {
+            30: 'さんじゅうど',
+            45: 'よんじゅうごど',
+            60: 'ろくじゅうど',
+            90: 'きゅうじゅうど',
+            75: 'ななじゅうごど',
+            105: 'ひゃくごど',
+            120: 'ひゃくにじゅうど',
+            135: 'ひゃくさんじゅうごど',
+            150: 'ひゃくごじゅうど',
+            180: 'ひゃくはちじゅうど'
+        };
+
+        // 青(直角二等辺三角形)の選べる角: 45°, 90°
+        // 緑(30°60°90°三角形)の選べる角: 30°, 60°, 90°
+        const BLUE_ANGLES = [45, 90];
+        const GREEN_ANGLES = [30, 60, 90];
+
+        // 2枚を組み合わせて作れる6通りの角度
+        const TARGET_ANGLES = [75, 105, 120, 135, 150, 180];
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function generateProblems() {
+            // 6通りすべて＋ランダム4問の計10問
+            const extra = shuffle([75, 105, 120, 135, 150]).slice(0, 4);
+            const targets = shuffle([...TARGET_ANGLES, ...extra]);
+
+            return targets.map(t => {
+                // 初期状態は正解と異なる組み合わせにする
+                const initCandidates = [];
+                for (const b of BLUE_ANGLES) {
+                    for (const g of GREEN_ANGLES) {
+                        if (b + g !== t) initCandidates.push({ blue: b, green: g });
+                    }
+                }
+                const init = initCandidates[Math.floor(Math.random() * initCandidates.length)];
+                return {
+                    target: t,
+                    initBlue: init.blue,
+                    initGreen: init.green
+                };
+            });
+        }
+
+        // 頂点O(0,0)から右方向(+x)を共有辺として、side=-1(上側:青) / side=+1(下側:緑) に配置
+        function buildTriangleCoords(type, angleAtO, side) {
+            const L = 148;
+            const s = 100;
+            const longSide = Math.round(s * Math.sqrt(3));
+
+            if (type === 'iso') {
+                if (angleAtO === 90) {
+                    return {
+                        pts: [{ x: 0, y: 0 }, { x: L, y: 0 }, { x: 0, y: side * L }],
+                        rightIdx: 0
+                    };
+                } else {
+                    return {
+                        pts: [{ x: 0, y: 0 }, { x: L, y: 0 }, { x: L, y: side * L }],
+                        rightIdx: 1
+                    };
+                }
+            } else {
+                if (angleAtO === 90) {
+                    return {
+                        pts: [{ x: 0, y: 0 }, { x: longSide, y: 0 }, { x: 0, y: side * s }],
+                        rightIdx: 0
+                    };
+                } else if (angleAtO === 30) {
+                    return {
+                        pts: [{ x: 0, y: 0 }, { x: longSide, y: 0 }, { x: longSide, y: side * s }],
+                        rightIdx: 1
+                    };
+                } else {
+                    return {
+                        pts: [{ x: 0, y: 0 }, { x: s, y: 0 }, { x: s, y: side * longSide }],
+                        rightIdx: 1
+                    };
+                }
+            }
+        }
+
+        function createCombinedSVG(blueAngle, greenAngle, showHint, showSum) {
+            const triB = buildTriangleCoords('iso', blueAngle, -1);
+            const triG = buildTriangleCoords('scal', greenAngle, +1);
+
+            const viewW = 495;
+            const viewH = 380;
+            // 頂点Oをやや左寄りに固定（回転しても基準点Oがブレず見やすい）
+            const ox = 175;
+            const oy = 185;
+
+            function mapPt(p) {
+                return { x: ox + p.x, y: oy + p.y };
+            }
+
+            const ptsB = triB.pts.map(mapPt);
+            const ptsG = triG.pts.map(mapPt);
+
+            function innerTriangle(pts) {
+                const gx = (pts[0].x + pts[1].x + pts[2].x) / 3;
+                const gy = (pts[0].y + pts[1].y + pts[2].y) / 3;
+                return pts.map(p => ({
+                    x: gx + (p.x - gx) * 0.42,
+                    y: gy + (p.y - gy) * 0.42
+                }));
+            }
+
+            function ptsStr(pts) {
+                return pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            }
+
+            function unitVec(from, to) {
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const len = Math.hypot(dx, dy) || 1;
+                return { x: dx / len, y: dy / len };
+            }
+
+            const O = ptsB[0];
+            const uB = unitVec(O, ptsB[2]); // 上側の辺方向
+            const uG = unitVec(O, ptsG[2]); // 下側の辺方向
+
+            const arcR = 46;
+            const pB = { x: O.x + uB.x * arcR, y: O.y + uB.y * arcR };
+            const pG = { x: O.x + uG.x * arcR, y: O.y + uG.y * arcR };
+
+            const sumAngle = blueAngle + greenAngle;
+            // pB(上側) から右(+x)を通って pG(下側) へ時計回り(sweep=1)
+            const sectorPath = `M ${O.x.toFixed(1)} ${O.y.toFixed(1)} L ${pB.x.toFixed(1)} ${pB.y.toFixed(1)} A ${arcR} ${arcR} 0 0 1 ${pG.x.toFixed(1)} ${pG.y.toFixed(1)} Z`;
+
+            // 扇形の二等分線（右向き側）
+            let bisX = uB.x + uG.x;
+            let bisY = uB.y + uG.y;
+            if (Math.hypot(bisX, bisY) < 0.01) {
+                // 180°のときは真右(+x)
+                bisX = 1;
+                bisY = 0;
+            }
+            const bisLen = Math.hypot(bisX, bisY) || 1;
+            const qDist = 74;
+            const qx = O.x + (bisX / bisLen) * qDist;
+            const qy = O.y + (bisY / bisLen) * qDist;
+
+            // ヒント表示：直角マークとそれぞれの角度ラベル
+            let hintSVG = '';
+            if (showHint || showSum) {
+                function rightAngleMark(pts, rightIdx) {
+                    const R0 = pts[rightIdx];
+                    const R1 = pts[(rightIdx + 1) % 3];
+                    const R2 = pts[(rightIdx + 2) % 3];
+                    const v1 = unitVec(R0, R1);
+                    const v2 = unitVec(R0, R2);
+                    const sq = 17;
+                    const s1 = { x: R0.x + v1.x * sq, y: R0.y + v1.y * sq };
+                    const s2 = { x: R0.x + v2.x * sq, y: R0.y + v2.y * sq };
+                    const s3 = { x: s1.x + v2.x * sq, y: s1.y + v2.y * sq };
+                    return `<polyline points="${s1.x.toFixed(1)},${s1.y.toFixed(1)} ${s3.x.toFixed(1)},${s3.y.toFixed(1)} ${s2.x.toFixed(1)},${s2.y.toFixed(1)}" fill="none" stroke="#e67e22" stroke-width="3.8" stroke-linejoin="round" />`;
+                }
+                hintSVG += rightAngleMark(ptsB, triB.rightIdx);
+                hintSVG += rightAngleMark(ptsG, triG.rightIdx);
+
+                // 青の角・緑の角の数値を近くに小さく表示
+                const bBisX = uB.x + 1;
+                const bBisY = uB.y;
+                const bLen = Math.hypot(bBisX, bBisY) || 1;
+                const bx = O.x + (bBisX / bLen) * 30;
+                const by = O.y + (bBisY / bLen) * 30;
+
+                const gBisX = uG.x + 1;
+                const gBisY = uG.y;
+                const gLen = Math.hypot(gBisX, gBisY) || 1;
+                const gx = O.x + (gBisX / gLen) * 30;
+                const gy = O.y + (gBisY / gLen) * 30;
+
+                hintSVG += `
+                    <text x="${bx.toFixed(1)}" y="${(by + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b4f72">${blueAngle}°</text>
+                    <text x="${gx.toFixed(1)}" y="${(gy + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="bold" fill="#145a32">${greenAngle}°</text>
+                `;
+            }
+
+            const badgeText = showSum ? `${sumAngle}°` : '?';
+            const badgeR = showSum ? 24 : 18;
+            const badgeFontSize = showSum ? 17 : 23;
+
+            return `
+                <svg class="figure-svg" viewBox="0 0 ${viewW} ${viewH}" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 共有辺のうすい補助ガイド線 -->
+                    <line x1="${ox - 12}" y1="${oy}" x2="${viewW - 20}" y2="${oy}" stroke="#dfe6e9" stroke-width="2" stroke-dasharray="6,4" />
+
+                    <!-- 青の三角定規（クリックで回転） -->
+                    <g id="blue-ruler" class="ruler-group">
+                        <polygon class="ruler-body" points="${ptsStr(ptsB)}" fill="rgba(135, 206, 250, 0.45)" stroke="#2980b9" stroke-width="3.5" stroke-linejoin="round" />
+                        <polygon points="${ptsStr(innerTriangle(ptsB))}" fill="#ffffff" stroke="#2980b9" stroke-width="2" stroke-linejoin="round" opacity="0.85" />
+                    </g>
+
+                    <!-- 緑の三角定規（クリックで回転） -->
+                    <g id="green-ruler" class="ruler-group">
+                        <polygon class="ruler-body" points="${ptsStr(ptsG)}" fill="rgba(130, 224, 170, 0.45)" stroke="#27ae60" stroke-width="3.5" stroke-linejoin="round" />
+                        <polygon points="${ptsStr(innerTriangle(ptsG))}" fill="#ffffff" stroke="#27ae60" stroke-width="2" stroke-linejoin="round" opacity="0.85" />
+                    </g>
+
+                    <!-- 合わせた角度の赤い扇形 -->
+                    <path d="${sectorPath}" fill="rgba(255, 71, 87, 0.32)" stroke="#ff4757" stroke-width="3.5" stroke-linejoin="round" pointer-events="none" />
+                    <circle cx="${O.x.toFixed(1)}" cy="${O.y.toFixed(1)}" r="5" fill="#ff4757" pointer-events="none" />
+
+                    ${hintSVG}
+
+                    <!-- ？または合計角度バッジ -->
+                    <circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="${badgeR}" fill="#ff4757" pointer-events="none" />
+                    <text x="${qx.toFixed(1)}" y="${(qy + 6).toFixed(1)}"
+                          text-anchor="middle" font-size="${badgeFontSize}" font-weight="bold" fill="#ffffff" pointer-events="none">${badgeText}</text>
+                </svg>
+            `;
+        }
+
+        const problems = generateProblems();
+        let currentIndex = 0;
+        let mistakeCount = 0;
+        const appContainer = document.getElementById('app');
+        let problemStartTime;
+
+        function renderProblem() {
+            appContainer.innerHTML = '';
+            problemStartTime = new Date();
+
+            if (currentIndex >= problems.length) {
+                document.getElementById('status-bar').style.display = 'none';
+                document.getElementById('question-title').style.display = 'none';
+
+                const clearMsg = document.createElement('div');
+                clearMsg.className = 'clear-message';
+
+                let htmlContent = `<h2><ruby>全<rt>ぜん</rt></ruby>10<ruby>問合格<rt>もんごうかく</rt></ruby>！！</h2>`;
+                htmlContent += `<div class="final-result-details">`;
+                htmlContent += `<div><ruby>間違<rt>まちが</rt></ruby>えた<ruby>回数<rt>かいすう</rt></ruby>： <strong>${mistakeCount}</strong> <ruby>回<rt>かい</rt></ruby></div>`;
+                if (mistakeCount === 0) {
+                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！<ruby>素晴<rt>すば</rt></ruby>らしい<ruby>成績<rt>せいせき</rt></ruby>です。</div>`;
+                }
+                htmlContent += `</div>`;
+                htmlContent += `<div style="margin-top: 25px;">`;
+                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう<ruby>一度挑戦<rt>いちどちょうせん</rt></ruby>する</button>`;
+                htmlContent += `<a href="index.html" class="menu-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>`;
+                htmlContent += `</div>`;
+
+                clearMsg.innerHTML = htmlContent;
+                appContainer.appendChild(clearMsg);
+                AppAudio.speak("ぜんもんごうかくです。おつかれさまでした。");
+                return;
+            }
+
+            document.getElementById('status-bar').style.display = 'block';
+            document.getElementById('question-title').style.display = 'block';
+            document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
+
+            const prob = problems[currentIndex];
+            let blueIdx = BLUE_ANGLES.indexOf(prob.initBlue);
+            let greenIdx = GREEN_ANGLES.indexOf(prob.initGreen);
+            let hintShown = false;
+            let isSolved = false;
+
+            document.getElementById('question-title').innerHTML =
+                `・ 2<ruby>枚<rt>まい</rt></ruby>の<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>を<ruby>組<rt>く</rt></ruby>み<ruby>合<rt>あ</rt></ruby>わせて、<span style="color:#e74c3c;">${prob.target}°</span> を<ruby>作<rt>つく</rt></ruby>りましょう！`;
+
+            AppAudio.speak(`だい ${currentIndex + 1} もん。にまいの さんかくじょうぎを くみあわせて、${ANGLE_READINGS[prob.target]} を つくりましょう。`);
+            AppAudio.playQ();
+
+            const container = document.createElement('div');
+            container.className = 'problem-container';
+
+            const quizLayout = document.createElement('div');
+            quizLayout.className = 'quiz-layout';
+
+            // 左側：三角定規キャンバス
+            const figureArea = document.createElement('div');
+            figureArea.className = 'figure-area';
+
+            const svgHost = document.createElement('div');
+            figureArea.appendChild(svgHost);
+
+            const hintBadge = document.createElement('div');
+            hintBadge.className = 'hint-badge';
+            hintBadge.innerHTML = 'ヒント：<ruby>青<rt>あお</rt></ruby>(45°・45°・90°) ／ <ruby>緑<rt>みどり</rt></ruby>(30°・60°・90°)';
+            figureArea.appendChild(hintBadge);
+
+            // 右側：操作パネル
+            const controlPanel = document.createElement('div');
+            controlPanel.className = 'control-panel';
+
+            const targetCard = document.createElement('div');
+            targetCard.className = 'target-card';
+            targetCard.innerHTML = `
+                <div class="target-label">もくひょうの<ruby>角度<rt>かくど</rt></ruby></div>
+                <div class="target-value">${prob.target}°</div>
+            `;
+            controlPanel.appendChild(targetCard);
+
+            const eqBox = document.createElement('div');
+            eqBox.className = 'equation-box';
+            eqBox.innerHTML = `
+                <div class="eq-label">いまの<ruby>組<rt>く</rt></ruby>み<ruby>合<rt>あ</rt></ruby>わせ</div>
+                <div id="eq-val" class="eq-val"><ruby>青<rt>あお</rt></ruby> ？° ＋ <ruby>緑<rt>みどり</rt></ruby> ？°</div>
+            `;
+            controlPanel.appendChild(eqBox);
+
+            const rotateControls = document.createElement('div');
+            rotateControls.className = 'rotate-controls';
+
+            const blueRotateBtn = document.createElement('button');
+            blueRotateBtn.className = 'rotate-btn blue-btn';
+            blueRotateBtn.innerHTML = '<ruby>青<rt>あお</rt></ruby>の<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>を<ruby>回<rt>まわ</rt></ruby>す ↻';
+
+            const greenRotateBtn = document.createElement('button');
+            greenRotateBtn.className = 'rotate-btn green-btn';
+            greenRotateBtn.innerHTML = '<ruby>緑<rt>みどり</rt></ruby>の<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>を<ruby>回<rt>まわ</rt></ruby>す ↻';
+
+            rotateControls.appendChild(blueRotateBtn);
+            rotateControls.appendChild(greenRotateBtn);
+            controlPanel.appendChild(rotateControls);
+
+            const actionRow = document.createElement('div');
+            actionRow.className = 'action-row';
+
+            const hintBtn = document.createElement('button');
+            hintBtn.className = 'hint-btn';
+            hintBtn.textContent = 'ヒント';
+
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'check-btn';
+            checkBtn.textContent = 'できた！';
+
+            actionRow.appendChild(hintBtn);
+            actionRow.appendChild(checkBtn);
+            controlPanel.appendChild(actionRow);
+
+            quizLayout.appendChild(figureArea);
+            quizLayout.appendChild(controlPanel);
+            container.appendChild(quizLayout);
+
+            const instruction = document.createElement('div');
+            instruction.className = 'instruction-red';
+            instruction.innerHTML = '※<ruby>三角定規<rt>さんかくじょうぎ</rt></ruby>（または「<ruby>回<rt>まわ</rt></ruby>す」ボタン）をタップして<ruby>角<rt>かく</rt></ruby>をかえ、<ruby>目標<rt>もくひょう</rt></ruby>の<ruby>角度<rt>かくど</rt></ruby>になったら「できた！」を<ruby>押<rt>お</rt></ruby>しましょう。';
+            container.appendChild(instruction);
+
+            appContainer.appendChild(container);
+
+            const eqValEl = document.getElementById('eq-val');
+
+            function updateFigure() {
+                const bAng = BLUE_ANGLES[blueIdx];
+                const gAng = GREEN_ANGLES[greenIdx];
+                svgHost.innerHTML = createCombinedSVG(bAng, gAng, hintShown, isSolved);
+
+                if (isSolved) {
+                    eqValEl.innerHTML = `<span style="color:#2980b9;">${bAng}°</span> ＋ <span style="color:#27ae60;">${gAng}°</span> ＝ <span style="color:#e74c3c;">${bAng + gAng}°</span>`;
+                } else if (hintShown) {
+                    eqValEl.innerHTML = `<span style="color:#2980b9;"><ruby>青<rt>あお</rt></ruby> ${bAng}°</span> ＋ <span style="color:#27ae60;"><ruby>緑<rt>みどり</rt></ruby> ${gAng}°</span>`;
+                }
+
+                const blueEl = document.getElementById('blue-ruler');
+                const greenEl = document.getElementById('green-ruler');
+                if (blueEl) {
+                    blueEl.addEventListener('click', rotateBlue);
+                }
+                if (greenEl) {
+                    greenEl.addEventListener('click', rotateGreen);
+                }
+            }
+
+            function rotateBlue() {
+                if (isSolved) return;
+                blueIdx = (blueIdx + 1) % BLUE_ANGLES.length;
+                ClickSound.play(true);
+                updateFigure();
+            }
+
+            function rotateGreen() {
+                if (isSolved) return;
+                greenIdx = (greenIdx + 1) % GREEN_ANGLES.length;
+                ClickSound.play(false);
+                updateFigure();
+            }
+
+            blueRotateBtn.addEventListener('click', rotateBlue);
+            greenRotateBtn.addEventListener('click', rotateGreen);
+
+            hintBtn.addEventListener('click', () => {
+                if (!hintShown) {
+                    hintShown = true;
+                    hintBadge.classList.add('visible');
+                    updateFigure();
+                }
+                const bAng = BLUE_ANGLES[blueIdx];
+                const gAng = GREEN_ANGLES[greenIdx];
+                AppAudio.speak(`いまは、あおが ${ANGLE_READINGS[bAng]}、みどりが ${ANGLE_READINGS[gAng]} だよ。あわせて ${ANGLE_READINGS[prob.target]} に なる くみあわせを さがそう。`);
+            });
+
+            checkBtn.addEventListener('click', () => {
+                if (isSolved) return;
+
+                const bAng = BLUE_ANGLES[blueIdx];
+                const gAng = GREEN_ANGLES[greenIdx];
+                const sumAng = bAng + gAng;
+                const isCorrect = (sumAng === prob.target);
+
+                AppLogger.save({
+                    storageKey: "triangle_ruler_make_angle_history",
+                    problemType: "2枚の三角定規で角度を作ろう",
+                    problemContent: `${prob.target}度を作る`,
+                    userAnswer: `青${bAng}度 + 緑${gAng}度 (= ${sumAng}度)`,
+                    startTime: problemStartTime,
+                    endTime: new Date(),
+                    inputMethod: "三角定規回転操作",
+                    isCorrect: isCorrect
+                });
+
+                const overlayJudge = document.getElementById('judge-overlay');
+                if (isCorrect) {
+                    isSolved = true;
+                    updateFigure();
+                    overlayJudge.textContent = 'せいかい！';
+                    overlayJudge.className = 'judge-overlay show';
+                    AppAudio.speak(`せいかい！ ${ANGLE_READINGS[bAng]} たす ${ANGLE_READINGS[gAng]} は、${ANGLE_READINGS[sumAng]} です。`);
+                    AppAudio.playOk();
+
+                    checkBtn.disabled = true;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1500);
+                    setTimeout(() => { currentIndex++; renderProblem(); }, 1800);
+                } else {
+                    overlayJudge.textContent = 'おしい！';
+                    overlayJudge.className = 'judge-overlay incorrect show';
+                    AppAudio.speak("おしい！ べつの かくを くみあわせて みよう。");
+                    AppAudio.playNg();
+                    mistakeCount++;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                }
+            });
+
+            updateFigure();
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            renderProblem();
+        });
+    </script>
+</body>
+</html>
