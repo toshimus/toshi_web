@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>時計の読み方（何時・何時半）</title>
+
+<!-- 共通スタイルの読み込み -->
+<link rel="stylesheet" href="app-common.css">
+
+<style>
+    /* 画面全体（黒い余白部分） */
+    html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        background-color: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* デバイスサイズに合わせて伸縮するラッパー */
+    #canvas-wrapper {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* 内部の仮想キャンバス（固定解像度の画面: 1024x768） */
+    .app-body {
+        width: 1024px;
+        height: 768px;
+        background-color: #ffffff;
+        position: relative;
+        transform-origin: center center;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+
+        font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+        color: #333;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .problem-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 問題表示エリア（左：時計、右：解答・選択肢） */
+    .quiz-layout {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 24px;
+        background-color: #f9f9f9;
+        padding: 18px 28px;
+        border-radius: 12px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin: 4px 0 12px 0;
+    }
+
+    /* 時計エリア */
+    .clock-area {
+        width: 440px;
+        height: 400px;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .clock-svg {
+        width: 360px;
+        height: 360px;
+        display: block;
+    }
+
+    .hint-badge {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: #fff3cd;
+        color: #856404;
+        border: 2px solid #ffeeba;
+        border-radius: 20px;
+        padding: 4px 14px;
+        font-size: 0.95rem;
+        font-weight: bold;
+        white-space: nowrap;
+        display: none;
+    }
+    .hint-badge.visible {
+        display: block;
+    }
+
+    /* 右側：解答＆選択パネル */
+    .answer-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    /* 選択中の解答表示枠 */
+    .answer-display-box {
+        width: 100%;
+        max-width: 410px;
+        height: 82px;
+        border: 4px dashed #3498db;
+        background-color: #f0f8ff;
+        border-radius: 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2.8rem;
+        font-weight: bold;
+        color: #2c3e50;
+        box-sizing: border-box;
+    }
+
+    /* 4択ボタン（2x2グリッド） */
+    .choices-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        width: 100%;
+        max-width: 410px;
+    }
+
+    .choice-btn {
+        height: 80px;
+        font-size: 2rem;
+        font-weight: bold;
+        border: 3px solid #3498db;
+        background-color: #ffffff;
+        color: #2c3e50;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #2980b9;
+        transition: transform 0.1s, background-color 0.15s, color 0.15s;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .choice-btn:active {
+        transform: translateY(4px);
+        box-shadow: 0 1px 0 #2980b9;
+    }
+    .choice-btn.selected {
+        background-color: #3498db;
+        color: #ffffff;
+        border-color: #21618c;
+        box-shadow: 0 5px 0 #1b4f72;
+    }
+
+    /* 操作ボタン行（ヒント・できた！） */
+    .action-row {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+        max-width: 410px;
+        margin-top: 4px;
+    }
+
+    .hint-btn {
+        flex: 1;
+        height: 70px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #ffffff;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .check-btn {
+        flex: 1.5;
+        height: 70px;
+        font-size: 1.8rem;
+        cursor: pointer;
+        border: 2px solid #00bfff;
+        background-color: #00bfff;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 10px;
+        outline: none;
+        box-shadow: 0 5px 0 #0088cc;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .check-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .check-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .instruction-red {
+        color: red;
+        font-size: 1.08rem;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 2px;
+        line-height: 1.4;
+    }
+</style>
+</head>
+<body>
+
+    <div id="canvas-wrapper">
+        <div class="app-body">
+
+            <!-- スタート画面 -->
+            <div id="start-screen" class="start-screen">
+                <h1>時計の読み方<br><span style="font-size: 1.8rem; color: #e67e22;">（何時・何時半）</span></h1>
+                <button id="start-btn" class="start-btn">スタート</button>
+                <div style="margin-top: 30px; text-align: center;">
+                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ戻る</a>
+                </div>
+            </div>
+
+            <!-- メイン画面 -->
+            <div id="main-content" style="display: none;">
+                <div class="top-nav">
+                    <div class="toggle-group">
+                        <label class="settings-toggle"><input type="checkbox" id="speech-checkbox" checked> スピーチON</label>
+                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> 効果音ON</label>
+                    </div>
+                    <a href="index.html" class="back-btn">メニューへ戻る</a>
+                </div>
+
+                <div id="status-bar" class="status-bar"></div>
+                <h1 id="question-title" class="question-title">・ とけいは なんじ でしょう？</h1>
+
+                <div id="app"></div>
+                <div id="judge-overlay" class="judge-overlay"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 共通JavaScriptの読み込み -->
+    <script src="app-common.js"></script>
+
+    <script>
+        // === 共通JS未読み込み環境用の安全フォールバック ===
+        if (typeof AppAudio === 'undefined') {
+            window.AppAudio = {
+                speak: function(text) {
+                    const cb = document.getElementById('speech-checkbox');
+                    if (cb && !cb.checked) return;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const uttr = new SpeechSynthesisUtterance(text);
+                        uttr.lang = 'ja-JP';
+                        window.speechSynthesis.speak(uttr);
+                    }
+                },
+                playQ: function() {},
+                playOk: function() {},
+                playNg: function() {}
+            };
+        }
+        if (typeof AppLogger === 'undefined') {
+            window.AppLogger = { save: function() {} };
+        }
+
+        // === 仮想キャンバスの自動スケール処理 ===
+        let currentScale = 1;
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const appBody = document.querySelector('.app-body');
+            if (!wrapper || !appBody) return;
+            const scaleX = wrapper.clientWidth / 1024;
+            const scaleY = wrapper.clientHeight / 768;
+            currentScale = Math.min(scaleX, scaleY);
+            appBody.style.transform = `scale(${currentScale})`;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ガイドメッセージ表示関数
+        function showGuideMessage(msg, speakMsg) {
+            AppAudio.speak(speakMsg || msg);
+            let guideEl = document.getElementById('guide-toast');
+            if (!guideEl) {
+                guideEl = document.createElement('div');
+                guideEl.id = 'guide-toast';
+                guideEl.style.cssText = `
+                    position: fixed;
+                    bottom: 80px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background-color: rgba(44, 62, 80, 0.95);
+                    color: #fff;
+                    padding: 14px 28px;
+                    border-radius: 30px;
+                    font-size: 1.3rem;
+                    font-weight: bold;
+                    z-index: 9998;
+                    pointer-events: none;
+                    transition: opacity 0.3s ease;
+                    text-align: center;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+                    white-space: nowrap;
+                `;
+                document.body.appendChild(guideEl);
+            }
+            guideEl.textContent = msg;
+            guideEl.style.opacity = '1';
+            clearTimeout(guideEl.timer);
+            guideEl.timer = setTimeout(() => {
+                guideEl.style.opacity = '0';
+            }, 2500);
+        }
+
+        // === 時刻の表記と読み上げ ===
+        const HOUR_READINGS = {
+            1: 'いちじ', 2: 'にじ', 3: 'さんじ', 4: 'よじ',
+            5: 'ごじ', 6: 'ろくじ', 7: 'しちじ', 8: 'はちじ',
+            9: 'くじ', 10: 'じゅうじ', 11: 'じゅういちじ', 12: 'じゅうにじ'
+        };
+
+        function formatTimeLabel(h, m) {
+            return m === 0 ? `${h}じ` : `${h}じ はん`;
+        }
+
+        function formatTimeReading(h, m) {
+            return m === 0 ? HOUR_READINGS[h] : `${HOUR_READINGS[h]} はん`;
+        }
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // === 問題生成ロジック（ちょうど5問・はん5問の計10問） ===
+        function generateProblems() {
+            const hours = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            const exactHours = shuffle(hours).slice(0, 5).map(h => ({ hour: h, minute: 0 }));
+            const halfHours = shuffle(hours).slice(0, 5).map(h => ({ hour: h, minute: 30 }));
+            const list = shuffle([...exactHours, ...halfHours]);
+
+            return list.map(prob => {
+                // 引っかかりやすい誤答を含む4択を生成
+                const candidates = [];
+                const correctKey = `${prob.hour}:${prob.minute}`;
+                const nextH = (prob.hour % 12) + 1;
+                const prevH = ((prob.hour + 10) % 12) + 1;
+
+                // 典型的な間違い候補
+                const distractors = [];
+                if (prob.minute === 30) {
+                    distractors.push({ hour: prob.hour, minute: 0 });
+                    distractors.push({ hour: nextH, minute: 30 });
+                    distractors.push({ hour: nextH, minute: 0 });
+                    distractors.push({ hour: prevH, minute: 30 });
+                } else {
+                    distractors.push({ hour: prob.hour, minute: 30 });
+                    distractors.push({ hour: nextH, minute: 0 });
+                    distractors.push({ hour: prevH, minute: 0 });
+                    distractors.push({ hour: prevH, minute: 30 });
+                }
+
+                const chosen = [{ hour: prob.hour, minute: prob.minute }];
+                const usedKeys = new Set([correctKey]);
+
+                for (const d of shuffle(distractors)) {
+                    const k = `${d.hour}:${d.minute}`;
+                    if (!usedKeys.has(k) && chosen.length < 4) {
+                        usedKeys.add(k);
+                        chosen.push(d);
+                    }
+                }
+
+                return {
+                    ...prob,
+                    choices: shuffle(chosen)
+                };
+            });
+        }
+
+        // === アナログ時計SVGの生成 ===
+        function createClockSVG(hour, minute, showHint) {
+            const cx = 180;
+            const cy = 180;
+            const r = 158;
+
+            let ticks = '';
+            for (let i = 0; i < 60; i++) {
+                const deg = i * 6 - 90;
+                const rad = deg * Math.PI / 180;
+                const isHourTick = (i % 5 === 0);
+                const innerR = isHourTick ? r - 16 : r - 8;
+                const x1 = cx + r * Math.cos(rad);
+                const y1 = cy + r * Math.sin(rad);
+                const x2 = cx + innerR * Math.cos(rad);
+                const y2 = cy + innerR * Math.sin(rad);
+                ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isHourTick ? '#2c3e50' : '#95a5a6'}" stroke-width="${isHourTick ? 3.5 : 1.5}" stroke-linecap="round" />`;
+            }
+
+            let numbers = '';
+            for (let n = 1; n <= 12; n++) {
+                const deg = n * 30 - 90;
+                const rad = deg * Math.PI / 180;
+                const nr = r - 36;
+                const nx = cx + nr * Math.cos(rad);
+                const ny = cy + nr * Math.sin(rad);
+
+                // ヒント時：正解の時（hour）をハイライト
+                let bgCircle = '';
+                let textFill = '#2c3e50';
+                if (showHint && n === hour) {
+                    bgCircle = `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="21" fill="rgba(231, 76, 60, 0.2)" stroke="#e74c3c" stroke-width="2.5" />`;
+                    textFill = '#c0392b';
+                }
+
+                numbers += `
+                    ${bgCircle}
+                    <text x="${nx.toFixed(1)}" y="${(ny + 1).toFixed(1)}"
+                          text-anchor="middle" dominant-baseline="central"
+                          font-size="26" font-weight="bold" fill="${textFill}">${n}</text>
+                `;
+            }
+
+            // 針の角度計算（12時が-90°）
+            const minDeg = minute * 6 - 90;
+            const hourDeg = ((hour % 12) + minute / 60) * 30 - 90;
+
+            const minRad = minDeg * Math.PI / 180;
+            const hourRad = hourDeg * Math.PI / 180;
+
+            const minLen = 122;
+            const hourLen = 84;
+
+            const mx = cx + minLen * Math.cos(minRad);
+            const my = cy + minLen * Math.sin(minRad);
+
+            const hx = cx + hourLen * Math.cos(hourRad);
+            const hy = cy + hourLen * Math.sin(hourRad);
+
+            // ヒント表示：長い針が12なら「ちょうど」、6なら「はん」のラベル表示
+            let hintOverlay = '';
+            if (showHint) {
+                const tagY = minute === 0 ? 52 : 308;
+                const tagText = minute === 0 ? 'ちょうど' : 'はん (30ぷん)';
+                hintOverlay = `
+                    <rect x="${cx - 64}" y="${tagY - 15}" width="128" height="30" rx="15" fill="#2980b9" opacity="0.92" />
+                    <text x="${cx}" y="${tagY + 1}" text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="bold" fill="#ffffff">${tagText}</text>
+                `;
+            }
+
+            return `
+                <svg class="clock-svg" viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 外枠 -->
+                    <circle cx="${cx}" cy="${cy}" r="${r + 12}" fill="#ecf0f1" stroke="#34495e" stroke-width="5" />
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" stroke="#bdc3c7" stroke-width="2" />
+
+                    <!-- 目盛りと数字 -->
+                    ${ticks}
+                    ${numbers}
+
+                    <!-- 長い針（分針：青） -->
+                    <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}"
+                          stroke="#2980b9" stroke-width="7" stroke-linecap="round" />
+
+                    <!-- 短い針（時針：赤） -->
+                    <line x1="${cx}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}"
+                          stroke="#e74c3c" stroke-width="11" stroke-linecap="round" />
+
+                    <!-- 中心ピン -->
+                    <circle cx="${cx}" cy="${cy}" r="10" fill="#2c3e50" stroke="#ffffff" stroke-width="3" />
+
+                    ${hintOverlay}
+                </svg>
+            `;
+        }
+
+        const problems = generateProblems();
+        let currentIndex = 0;
+        let mistakeCount = 0;
+        const appContainer = document.getElementById('app');
+        let problemStartTime;
+
+        function renderProblem() {
+            appContainer.innerHTML = '';
+            problemStartTime = new Date();
+
+            if (currentIndex >= problems.length) {
+                document.getElementById('status-bar').style.display = 'none';
+                document.getElementById('question-title').style.display = 'none';
+
+                const clearMsg = document.createElement('div');
+                clearMsg.className = 'clear-message';
+
+                let htmlContent = `<h2>全10問合格！！</h2>`;
+                htmlContent += `<div class="final-result-details">`;
+                htmlContent += `<div>間違えた回数： <strong>${mistakeCount}</strong> 回</div>`;
+                if (mistakeCount === 0) {
+                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！素晴らしい成績です。</div>`;
+                }
+                htmlContent += `</div>`;
+                htmlContent += `<div style="margin-top: 25px;">`;
+                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう一度挑戦する</button>`;
+                htmlContent += `<a href="index.html" class="menu-btn">メニューへ戻る</a>`;
+                htmlContent += `</div>`;
+
+                clearMsg.innerHTML = htmlContent;
+                appContainer.appendChild(clearMsg);
+                AppAudio.speak("ぜんもんごうかくです。おつかれさまでした。");
+                return;
+            }
+
+            document.getElementById('status-bar').style.display = 'block';
+            document.getElementById('question-title').style.display = 'block';
+            document.getElementById('status-bar').textContent = `第 ${currentIndex + 1} 問 / 全 10 問`;
+
+            const prob = problems[currentIndex];
+            let selectedChoice = null;
+            let hintShown = false;
+
+            AppAudio.speak(`だい ${currentIndex + 1} もん。とけいは なんじ でしょう。`);
+            AppAudio.playQ();
+
+            const container = document.createElement('div');
+            container.className = 'problem-container';
+
+            const quizLayout = document.createElement('div');
+            quizLayout.className = 'quiz-layout';
+
+            // 左側：時計エリア
+            const clockArea = document.createElement('div');
+            clockArea.className = 'clock-area';
+            clockArea.innerHTML = createClockSVG(prob.hour, prob.minute, false);
+
+            const hintBadge = document.createElement('div');
+            hintBadge.className = 'hint-badge';
+            hintBadge.textContent = prob.minute === 0
+                ? 'ヒント：赤い針が「じ」、青い針が12なら「ちょうど」'
+                : 'ヒント：赤い針がすぎた数字が「じ」、青い針が6なら「はん」';
+            clockArea.appendChild(hintBadge);
+
+            function activateHint() {
+                if (!hintShown) {
+                    hintShown = true;
+                    clockArea.innerHTML = createClockSVG(prob.hour, prob.minute, true);
+                    clockArea.appendChild(hintBadge);
+                    hintBadge.classList.add('visible');
+                }
+                if (prob.minute === 0) {
+                    AppAudio.speak('あかい みじかい はりが なんじ。あおい ながい はりが じゅうに のときは ちょうど だよ。');
+                } else {
+                    AppAudio.speak('あかい みじかい はりが すぎた すうじが なんじ。あおい ながい はりが ろく のときは はん だよ。');
+                }
+            }
+            clockArea.addEventListener('click', activateHint);
+
+            // 右側：解答＆選択パネル
+            const answerPanel = document.createElement('div');
+            answerPanel.className = 'answer-panel';
+
+            const answerBox = document.createElement('div');
+            answerBox.className = 'answer-display-box';
+            answerBox.textContent = '？';
+            answerPanel.appendChild(answerBox);
+
+            // 4択ボタン
+            const choicesGrid = document.createElement('div');
+            choicesGrid.className = 'choices-grid';
+            const choiceButtons = [];
+
+            prob.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = formatTimeLabel(c.hour, c.minute);
+                btn.addEventListener('click', () => {
+                    selectedChoice = c;
+                    answerBox.textContent = formatTimeLabel(c.hour, c.minute);
+                    choiceButtons.forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    AppAudio.speak(formatTimeReading(c.hour, c.minute));
+                });
+                choiceButtons.push(btn);
+                choicesGrid.appendChild(btn);
+            });
+            answerPanel.appendChild(choicesGrid);
+
+            // 操作ボタン行（ヒント・できた！）
+            const actionRow = document.createElement('div');
+            actionRow.className = 'action-row';
+
+            const hintBtn = document.createElement('button');
+            hintBtn.className = 'hint-btn';
+            hintBtn.textContent = 'ヒント';
+            hintBtn.addEventListener('click', activateHint);
+
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'check-btn';
+            checkBtn.textContent = 'できた！';
+
+            actionRow.appendChild(hintBtn);
+            actionRow.appendChild(checkBtn);
+            answerPanel.appendChild(actionRow);
+
+            quizLayout.appendChild(clockArea);
+            quizLayout.appendChild(answerPanel);
+            container.appendChild(quizLayout);
+
+            const instruction = document.createElement('div');
+            instruction.className = 'instruction-red';
+            instruction.innerHTML = '※とけいの じこくを えらんで「できた！」を おしましょう。（とけいや「ヒント」を おすと ヒントが でます）';
+            container.appendChild(instruction);
+
+            appContainer.appendChild(container);
+
+            // 判定処理
+            checkBtn.addEventListener('click', () => {
+                if (!selectedChoice) {
+                    showGuideMessage('じこくを えらんでね！', 'じこくを えらんでね');
+                    return;
+                }
+
+                const isCorrect = (selectedChoice.hour === prob.hour && selectedChoice.minute === prob.minute);
+
+                AppLogger.save({
+                    storageKey: "clock_read_basic_history",
+                    problemType: "時計の読み方（何時・何時半）",
+                    problemContent: formatTimeLabel(prob.hour, prob.minute),
+                    userAnswer: formatTimeLabel(selectedChoice.hour, selectedChoice.minute),
+                    startTime: problemStartTime,
+                    endTime: new Date(),
+                    inputMethod: "選択ボタン入力",
+                    isCorrect: isCorrect
+                });
+
+                const overlayJudge = document.getElementById('judge-overlay');
+                if (isCorrect) {
+                    overlayJudge.textContent = 'せいかい！';
+                    overlayJudge.className = 'judge-overlay show';
+                    AppAudio.speak(`せいかい！ ${formatTimeReading(prob.hour, prob.minute)} です。`);
+                    AppAudio.playOk();
+
+                    checkBtn.disabled = true;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                    setTimeout(() => { currentIndex++; renderProblem(); }, 1500);
+                } else {
+                    overlayJudge.textContent = 'おしい！';
+                    overlayJudge.className = 'judge-overlay incorrect show';
+                    AppAudio.speak("おしい！ はりの いちを よく みてね。");
+                    AppAudio.playNg();
+                    mistakeCount++;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                }
+            });
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            renderProblem();
+        });
+    </script>
+</body>
+</html>
