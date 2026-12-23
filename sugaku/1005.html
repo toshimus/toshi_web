@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>2桁＋1桁のひっ算（ヒント付き）</title>
+<title>2桁＋2桁のひっ算（ヒント付き）</title>
 
 <style>
     /* app-common.css 未読み込み時用のフォールバック */
@@ -621,7 +621,7 @@
 
             <!-- スタート画面 -->
             <div id="start-screen" class="start-screen">
-                <h1>2<ruby>桁<rt>けた</rt></ruby> ＋ 1<ruby>桁<rt>けた</rt></ruby>の ひっ<ruby>算<rt>ざん</rt></ruby></h1>
+                <h1>2<ruby>桁<rt>けた</rt></ruby> ＋ 2<ruby>桁<rt>けた</rt></ruby>の ひっ<ruby>算<rt>ざん</rt></ruby></h1>
                 <div class="start-sub">
                     <ruby>位<rt>くらい</rt></ruby>を そろえて、<ruby>一<rt>いち</rt></ruby>の<ruby>位<rt>くらい</rt></ruby>（<ruby>右<rt>みぎ</rt></ruby>）から <ruby>計算<rt>けいさん</rt></ruby>しよう！<br>
                     （<ruby>前半<rt>ぜんはん</rt></ruby>：くり上がりなし ／ <ruby>後半<rt>こうはん</rt></ruby>：くり上がりあり）
@@ -731,22 +731,34 @@
             return a;
         }
 
-        // === 全10問の生成（前半5問：くり上がりなし、後半5問：くり上がりあり） ===
+        // === 全10問の生成（2桁＋2桁・答えは99以下。前半5問：くり上がりなし、後半5問：くり上がりあり） ===
         function generateProblems() {
             const noCarryPool = [];
-            for (let t = 1; t <= 8; t++) {
-                for (let o = 1; o <= 8; o++) {
-                    for (let b = 1; b <= 9 - o; b++) {
-                        noCarryPool.push({ numA: t * 10 + o, numB: b, hasCarry: false });
+            for (let tA = 1; tA <= 8; tA++) {
+                for (let tB = 1; tB <= 9 - tA; tB++) {
+                    for (let oA = 1; oA <= 8; oA++) {
+                        for (let oB = 1; oB <= 9 - oA; oB++) {
+                            noCarryPool.push({
+                                numA: tA * 10 + oA,
+                                numB: tB * 10 + oB,
+                                hasCarry: false
+                            });
+                        }
                     }
                 }
             }
 
             const carryPool = [];
-            for (let t = 1; t <= 8; t++) {
-                for (let o = 2; o <= 9; o++) {
-                    for (let b = 10 - o; b <= 9; b++) {
-                        carryPool.push({ numA: t * 10 + o, numB: b, hasCarry: true });
+            for (let tA = 1; tA <= 7; tA++) {
+                for (let tB = 1; tB <= 8 - tA; tB++) {
+                    for (let oA = 2; oA <= 9; oA++) {
+                        for (let oB = 10 - oA; oB <= 9; oB++) {
+                            carryPool.push({
+                                numA: tA * 10 + oA,
+                                numB: tB * 10 + oB,
+                                hasCarry: true
+                            });
+                        }
                     }
                 }
             }
@@ -755,12 +767,12 @@
             function pickDiverse(pool, count) {
                 const shuffled = shuffle(pool);
                 const selected = [];
-                const usedTens = new Set();
+                const usedTensA = new Set();
                 for (const item of shuffled) {
-                    const tens = Math.floor(item.numA / 10);
-                    if (!usedTens.has(tens)) {
+                    const tensA = Math.floor(item.numA / 10);
+                    if (!usedTensA.has(tensA)) {
                         selected.push(item);
-                        usedTens.add(tens);
+                        usedTensA.add(tensA);
                         if (selected.length >= count) break;
                     }
                 }
@@ -775,6 +787,8 @@
                 tensA: Math.floor(p.numA / 10),
                 onesA: p.numA % 10,
                 numB: p.numB,
+                tensB: Math.floor(p.numB / 10),
+                onesB: p.numB % 10,
                 hasCarry: p.hasCarry,
                 answer: p.numA + p.numB
             }));
@@ -788,13 +802,13 @@
         let currentKeyHandler = null;
 
         // ドット図解のHTML生成（一の位の足し算を視覚化）
-        function buildDotsVisualHtml(onesA, numB) {
-            const sum = onesA + numB;
+        function buildDotsVisualHtml(onesA, onesB) {
+            const sum = onesA + onesB;
             if (sum < 10) {
                 let dots = '<div class="dot-group">';
                 for (let i = 0; i < onesA; i++) dots += '<span class="dot-circle dot-a"></span>';
                 dots += '<span style="margin:0 4px; font-weight:bold; color:#777;">＋</span>';
-                for (let i = 0; i < numB; i++) dots += '<span class="dot-circle dot-b"></span>';
+                for (let i = 0; i < onesB; i++) dots += '<span class="dot-circle dot-b"></span>';
                 dots += '</div>';
                 return `<div class="dots-visual">${dots}<span class="dot-label" style="color:#b9770e;">あわせて ${sum}</span></div>`;
             } else {
@@ -889,10 +903,10 @@
                                 <div class="col-tens-bg"><span class="hissan-digit digit-tens">${prob.tensA}</span></div>
                                 <div class="col-ones-bg"><span class="hissan-digit digit-ones">${prob.onesA}</span></div>
 
-                                <!-- 4行目：＋ と たす数（1桁） -->
+                                <!-- 4行目：＋ と たす数（2桁） -->
                                 <div class="hissan-plus">＋</div>
-                                <div class="col-tens-bg"></div>
-                                <div class="col-ones-bg"><span class="hissan-digit digit-ones">${prob.numB}</span></div>
+                                <div class="col-tens-bg"><span class="hissan-digit digit-tens">${prob.tensB}</span></div>
+                                <div class="col-ones-bg"><span class="hissan-digit digit-ones">${prob.onesB}</span></div>
 
                                 <!-- 5行目：横線 -->
                                 <div class="hissan-line"></div>
@@ -918,7 +932,7 @@
                         <div class="focus-guide-box">
                             <div class="focus-guide-title">いま <ruby>入力<rt>にゅうりょく</rt></ruby>する ところ</div>
                             <div id="focus-guide-target" class="focus-guide-target">① <ruby>一<rt>いち</rt></ruby>の<ruby>位<rt>くらい</rt></ruby>（<ruby>右<rt>みぎ</rt></ruby>）</div>
-                            <div id="focus-guide-sub" class="focus-guide-sub">${prob.onesA} ＋ ${prob.numB} を <ruby>計算<rt>けいさん</rt></ruby>しよう</div>
+                            <div id="focus-guide-sub" class="focus-guide-sub">${prob.onesA} ＋ ${prob.onesB} を <ruby>計算<rt>けいさん</rt></ruby>しよう</div>
                         </div>
 
                         <div class="numpad" id="numpad">
@@ -980,14 +994,14 @@
                     if (onesAwaitingSecondDigit) {
                         focusSubEl.innerHTML = `つぎの<ruby>数字<rt>すうじ</rt></ruby>を<ruby>押<rt>お</rt></ruby>すと、<strong>1</strong> が<ruby>上<rt>うえ</rt></ruby>に<ruby>移動<rt>いどう</rt></ruby>します`;
                     } else {
-                        focusSubEl.innerHTML = `${prob.onesA} ＋ ${prob.numB} を <ruby>計算<rt>けいさん</rt></ruby>しよう`;
+                        focusSubEl.innerHTML = `${prob.onesA} ＋ ${prob.onesB} を <ruby>計算<rt>けいさん</rt></ruby>しよう`;
                     }
                 } else {
                     focusTargetEl.innerHTML = '② <ruby>十<rt>じゅう</rt></ruby>の<ruby>位<rt>くらい</rt></ruby>（<ruby>左<rt>ひだり</rt></ruby>）';
                     focusTargetEl.style.color = '#2471a3';
                     focusSubEl.innerHTML = valCarry
-                        ? `${prob.tensA} ＋ ${valCarry}（くり上がり）を <ruby>計算<rt>けいさん</rt></ruby>しよう`
-                        : `<ruby>十<rt>じゅう</rt></ruby>の<ruby>位<rt>くらい</rt></ruby>の <ruby>数字<rt>すうじ</rt></ruby>を <ruby>入<rt>い</rt></ruby>れよう`;
+                        ? `${prob.tensA} ＋ ${prob.tensB} ＋ ${valCarry}（くり上がり）を <ruby>計算<rt>けいさん</rt></ruby>しよう`
+                        : `${prob.tensA} ＋ ${prob.tensB} を <ruby>計算<rt>けいさん</rt></ruby>しよう`;
                 }
             }
 
@@ -1091,8 +1105,9 @@
             hintBtn.addEventListener('click', () => {
                 if (isSolved) return;
                 ClickSound.play(true);
-                const onesSum = prob.onesA + prob.numB;
+                const onesSum = prob.onesA + prob.onesB;
                 const onesDigit = onesSum % 10;
+                const tensSum = prob.tensA + prob.tensB + (prob.hasCarry ? 1 : 0);
 
                 if (hintLevel < 2) hintLevel++;
                 hintBoxEl.classList.remove('hidden-hint');
@@ -1102,15 +1117,15 @@
                     html += `
                         <div class="hint-step-row">
                             <span class="hint-tag tag-ones">① 一の位</span>
-                            <span>${prob.onesA} ＋ ${prob.numB} ＝ <strong>${onesSum}</strong>（一の位に <strong>${onesDigit}</strong>、十の位の上へ <strong>1</strong> くり上げ）</span>
+                            <span>${prob.onesA} ＋ ${prob.onesB} ＝ <strong>${onesSum}</strong>（一の位に <strong>${onesDigit}</strong>、十の位の上へ <strong>1</strong> くり上げ）</span>
                         </div>
-                        ${buildDotsVisualHtml(prob.onesA, prob.numB)}
+                        ${buildDotsVisualHtml(prob.onesA, prob.onesB)}
                     `;
                     if (hintLevel >= 2) {
                         html += `
                             <div class="hint-step-row">
                                 <span class="hint-tag tag-tens">② 十の位</span>
-                                <span>${prob.tensA} ＋ <strong>1</strong>（くり上がり）＝ <strong>${prob.tensA + 1}</strong></span>
+                                <span>${prob.tensA} ＋ ${prob.tensB} ＋ <strong>1</strong>（くり上がり）＝ <strong>${tensSum}</strong></span>
                             </div>
                         `;
                     }
@@ -1118,15 +1133,15 @@
                     html += `
                         <div class="hint-step-row">
                             <span class="hint-tag tag-ones">① 一の位</span>
-                            <span>${prob.onesA} ＋ ${prob.numB} ＝ <strong>${onesSum}</strong>（くり上がり なし）</span>
+                            <span>${prob.onesA} ＋ ${prob.onesB} ＝ <strong>${onesSum}</strong>（くり上がり なし）</span>
                         </div>
-                        ${buildDotsVisualHtml(prob.onesA, prob.numB)}
+                        ${buildDotsVisualHtml(prob.onesA, prob.onesB)}
                     `;
                     if (hintLevel >= 2) {
                         html += `
                             <div class="hint-step-row">
                                 <span class="hint-tag tag-tens">② 十の位</span>
-                                <span>くり上がりがないので、そのまま <strong>${prob.tensA}</strong></span>
+                                <span>${prob.tensA} ＋ ${prob.tensB} ＝ <strong>${tensSum}</strong></span>
                             </div>
                         `;
                     }
@@ -1138,15 +1153,15 @@
                 // 音声ガイド
                 if (hintLevel === 1) {
                     if (prob.hasCarry) {
-                        AppAudio.speak(`まず いちのくらい。${prob.onesA} たす ${prob.numB} は ${onesSum}。いちのくらいに ${onesDigit}、じゅうのくらいの上に 1 をくりあげよう。`);
+                        AppAudio.speak(`まず いちのくらい。${prob.onesA} たす ${prob.onesB} は ${onesSum}。いちのくらいに ${onesDigit}、じゅうのくらいの上に 1 をくりあげよう。`);
                     } else {
-                        AppAudio.speak(`まず いちのくらい。${prob.onesA} たす ${prob.numB} は ${onesSum} だよ。`);
+                        AppAudio.speak(`まず いちのくらい。${prob.onesA} たす ${prob.onesB} は ${onesSum} だよ。`);
                     }
                 } else {
                     if (prob.hasCarry) {
-                        AppAudio.speak(`つぎに じゅうのくらい。${prob.tensA} たす くりあがりの 1 で、${prob.tensA + 1} になるよ。`);
+                        AppAudio.speak(`つぎに じゅうのくらい。${prob.tensA} たす ${prob.tensB} たす くりあがりの 1 で、${tensSum} になるよ。`);
                     } else {
-                        AppAudio.speak(`つぎに じゅうのくらい。くりあがりがないので、そのまま ${prob.tensA} だよ。`);
+                        AppAudio.speak(`つぎに じゅうのくらい。${prob.tensA} たす ${prob.tensB} は ${tensSum} だよ。`);
                     }
                 }
             });
@@ -1162,8 +1177,8 @@
                 const isCorrect = (userNum === prob.answer);
 
                 AppLogger.save({
-                    storageKey: "hissan_2digit_plus_1digit_history",
-                    problemType: "2桁＋1桁のひっ算（ヒント付き）",
+                    storageKey: "hissan_2digit_plus_2digit_history",
+                    problemType: "2桁＋2桁のひっ算（ヒント付き）",
                     problemContent: `${prob.numA} + ${prob.numB}`,
                     userAnswer: `${userNum} (正解: ${prob.answer})`,
                     startTime: problemStartTime,
@@ -1191,7 +1206,7 @@
                 } else {
                     overlayJudge.textContent = 'おしい！';
                     overlayJudge.className = 'judge-overlay incorrect show';
-                    if (prob.hasCarry && Number(valOnes) === (prob.onesA + prob.numB) % 10 && Number(valTens) === prob.tensA) {
+                    if (prob.hasCarry && Number(valOnes) === (prob.onesA + prob.onesB) % 10 && Number(valTens) === (prob.tensA + prob.tensB)) {
                         AppAudio.speak("おしい！ くりあがりの 1 を わすれていないかな？");
                     } else {
                         AppAudio.speak("おしい！ いちのくらいから もういちど けいさんしてみよう。");
