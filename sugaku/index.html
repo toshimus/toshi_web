@@ -39,17 +39,17 @@
         gap: 15px;
     }
 
-    /* 左側のメニュータブ */
+    /* 左側のメニュータブ（11項目が1画面に収まるよう余白を微調整） */
     .sidebar {
         width: 220px;
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
     }
 
     .category-btn {
-        padding: 10px 15px;
+        padding: 9px 15px;
         font-size: 1.05rem;
         font-weight: bold;
         color: #2c3e50;
@@ -193,6 +193,11 @@
     .btn-806 { background-color: #16a085; }
     .btn-807 { background-color: #c0392b; }
 
+    /* 売上と仕入れ (901-903) */
+    .btn-901 { background-color: #27ae60; }
+    .btn-902 { background-color: #e67e22; }
+    .btn-903 { background-color: #8e44ad; }
+
     /* スマホ向けレスポンシブデザイン */
     @media (max-width: 768px) {
         html, body {
@@ -231,6 +236,7 @@
             <div class="category-btn" data-target="positive-negative">正負の数</div>
             <div class="category-btn" data-target="geometry">図形・角度</div>
             <div class="category-btn" data-target="clock">時計</div>
+            <div class="category-btn" data-target="sales-purchase">売上と仕入れ</div>
         </div>
 
         <div class="content-area">
@@ -324,10 +330,16 @@
                 <a href="807.html" class="menu-button btn-807">何分前・何分後の時刻（上級編：1分単位）</a>
             </div>
 
+            <div id="sales-purchase" class="category-content">
+                <a href="901.html" class="menu-button btn-901">売上と仕入れの計算（レベル1：基本）</a>
+                <a href="902.html" class="menu-button btn-902">売上と仕入れの計算（レベル2：合計の計算）</a>
+                <a href="903.html" class="menu-button btn-903">売上と仕入れの計算（レベル3：実践チャレンジ）</a>
+            </div>
+
         </div>
     </div>
 
-<script>
+    <script>
         // タブ切り替えのJavaScript
         const tabs = document.querySelectorAll('.category-btn');
         const contents = document.querySelectorAll('.category-content');

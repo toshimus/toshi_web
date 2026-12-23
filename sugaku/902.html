@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>売上と仕入れの計算（レベル2）</title>
+
+<style>
+    /* app-common.css 未読み込み時用のフォールバック */
+    .start-screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+    }
+    .start-screen h1 {
+        font-size: 2.4rem;
+        margin-bottom: 14px;
+        color: #2c3e50;
+        line-height: 1.6;
+    }
+    .start-sub {
+        font-size: 1.25rem;
+        color: #e67e22;
+        font-weight: bold;
+        margin-bottom: 34px;
+    }
+    .start-btn {
+        font-size: 2.2rem;
+        padding: 18px 64px;
+        background-color: #2ecc71;
+        color: #fff;
+        border: none;
+        border-radius: 14px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 6px 0 #27ae60;
+    }
+    .start-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .menu-btn, .retry-btn {
+        display: inline-block;
+        padding: 14px 32px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #3498db;
+        border: none;
+        border-radius: 10px;
+        text-decoration: none;
+        cursor: pointer;
+        margin: 0 10px;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    }
+    .top-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .toggle-group {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+    }
+    .settings-toggle {
+        font-size: 1.05rem;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .back-btn {
+        display: inline-block;
+        padding: 8px 18px;
+        background-color: #95a5a6;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 1rem;
+    }
+    .status-bar {
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #555;
+        margin-bottom: 2px;
+    }
+    .question-title {
+        font-size: 1.42rem;
+        margin: 2px 0 8px 0;
+        color: #2c3e50;
+        line-height: 1.6;
+    }
+    .judge-overlay {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.8);
+        font-size: 4.5rem;
+        font-weight: bold;
+        color: #2ecc71;
+        background: rgba(255,255,255,0.95);
+        padding: 24px 56px;
+        border-radius: 20px;
+        border: 6px solid #2ecc71;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.2s;
+        z-index: 9999;
+    }
+    .judge-overlay.incorrect {
+        color: #e74c3c;
+        border-color: #e74c3c;
+    }
+    .judge-overlay.show {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    .clear-message {
+        text-align: center;
+        padding-top: 80px;
+    }
+    .clear-message h2 {
+        font-size: 3rem;
+        color: #e67e22;
+        margin-bottom: 20px;
+    }
+    .final-result-details {
+        font-size: 1.6rem;
+        margin-bottom: 20px;
+    }
+</style>
+
+<!-- 共通スタイルの読み込み -->
+<link rel="stylesheet" href="app-common.css">
+
+<style>
+    /* 画面全体（黒い余白部分） */
+    html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        background-color: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* デバイスサイズに合わせて伸縮するラッパー */
+    #canvas-wrapper {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* 内部の仮想キャンバス（固定解像度の画面: 1024x768） */
+    .app-body {
+        width: 1024px;
+        height: 768px;
+        background-color: #ffffff;
+        position: relative;
+        transform-origin: center center;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.8);
+
+        font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+        color: #333;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    ruby { ruby-align: center; }
+    rt { font-size: 0.48em; font-weight: bold; line-height: 1; }
+
+    .calc-svg {
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.15em;
+        fill: currentColor;
+        display: inline-block;
+    }
+
+    .problem-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* メインレイアウト（左：問題＆図解、右：答え入力＆テンキー） */
+    .quiz-layout {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: space-between;
+        width: 100%;
+        gap: 20px;
+        background-color: #f9f9f9;
+        padding: 16px 20px;
+        border-radius: 12px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin: 4px 0 8px 0;
+    }
+
+    /* 左側：問題カード・関係図エリア */
+    .visual-area {
+        width: 530px;
+        height: 445px;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        padding: 16px 18px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex-shrink: 0;
+    }
+
+    .category-badge {
+        display: inline-block;
+        align-self: flex-start;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.95rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #3498db;
+        margin-bottom: 6px;
+    }
+    .category-badge.cat-sales { background-color: #27ae60; }
+    .category-badge.cat-cost { background-color: #2980b9; }
+    .category-badge.cat-profit { background-color: #e67e22; }
+    .category-badge.cat-challenge { background-color: #8e44ad; }
+
+    .story-box {
+        background-color: #f4f9fd;
+        border-left: 6px solid #3498db;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 1.28rem;
+        font-weight: bold;
+        line-height: 1.7;
+        color: #2c3e50;
+    }
+
+    /* 仕入れ・売上・利益の3カード図解 */
+    .diagram-area {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 6px 0;
+    }
+
+    .money-card {
+        flex: 1;
+        border-radius: 12px;
+        padding: 10px 6px;
+        text-align: center;
+        border: 3px solid #ccc;
+        background-color: #fff;
+        min-height: 108px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-sizing: border-box;
+        position: relative;
+        transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .money-card.card-sales {
+        border-color: #27ae60;
+        background-color: #eafaf1;
+    }
+    .money-card.card-cost {
+        border-color: #2980b9;
+        background-color: #ebf5fb;
+    }
+    .money-card.card-profit {
+        border-color: #e67e22;
+        background-color: #fef5e7;
+    }
+    .money-card.is-target {
+        border-color: #e74c3c;
+        background-color: #fff5f5;
+        box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.18);
+    }
+
+    /* クリックして計算機を開けるカード */
+    .money-card.clickable-card {
+        cursor: pointer;
+    }
+    .money-card.clickable-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+    .money-card.clickable-card:active {
+        transform: translateY(0);
+    }
+    .money-card.is-calc-active {
+        outline: 4px solid #f39c12;
+        outline-offset: 2px;
+    }
+
+    .tap-calc-tag {
+        font-size: 0.74rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #7f8c8d;
+        border-radius: 10px;
+        padding: 2px 8px;
+        margin: 5px auto 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    .money-card.card-sales .tap-calc-tag { background-color: #27ae60; }
+    .money-card.card-cost .tap-calc-tag { background-color: #2980b9; }
+    .money-card.is-target .tap-calc-tag { background-color: #e74c3c; }
+
+    .card-label {
+        font-size: 0.95rem;
+        font-weight: bold;
+        color: #555;
+        margin-bottom: 2px;
+    }
+    .card-value {
+        font-size: 1.48rem;
+        font-weight: bold;
+        color: #2c3e50;
+    }
+    .card-value.calc-needed {
+        color: #7f8c8d;
+        font-size: 1.3rem;
+    }
+    .card-value.memo-filled {
+        color: #1b4f72;
+        font-size: 1.5rem;
+    }
+    .money-card.is-target .card-value {
+        color: #e74c3c;
+        font-size: 1.65rem;
+    }
+    .card-sub {
+        font-size: 0.85rem;
+        font-weight: bold;
+        color: #555;
+        margin-top: 4px;
+        background: rgba(255,255,255,0.75);
+        border-radius: 6px;
+        padding: 2px 4px;
+    }
+
+    .op-symbol {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #7f8c8d;
+    }
+
+    /* 解答に関係のない枠・記号を灰色にして目立たなくする */
+    .money-card.is-unused {
+        border-color: #dcdde1;
+        background-color: #f1f2f6;
+        opacity: 0.55;
+        cursor: default;
+    }
+    .money-card.is-unused .card-label,
+    .money-card.is-unused .card-value,
+    .money-card.is-unused .card-sub {
+        color: #95a5a6;
+    }
+    .op-symbol.is-unused {
+        color: #dcdde1;
+    }
+
+    /* ヒント表示ボックス */
+    .hint-box {
+        background-color: #fff8e1;
+        border: 2px solid #ffe082;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #795548;
+        line-height: 1.65;
+        min-height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+    .hint-box.hidden-hint {
+        background-color: #f8f9fa;
+        border: 2px dashed #dcdde1;
+        color: #95a5a6;
+    }
+
+    /* 右側：入力＆テンキーパネル */
+    .control-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .answer-row {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+    }
+
+    .answer-display-box {
+        flex: 1;
+        background-color: #ffffff;
+        border: 3px solid #3498db;
+        border-radius: 12px;
+        padding: 8px 14px;
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 6px;
+        min-height: 62px;
+        box-sizing: border-box;
+        cursor: pointer;
+    }
+    .answer-display-box:hover {
+        background-color: #f7fbff;
+    }
+    .answer-prefix {
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #7f8c8d;
+        margin-right: auto;
+    }
+    .answer-value {
+        font-size: 2.35rem;
+        font-weight: bold;
+        color: #2c3e50;
+        letter-spacing: 1px;
+    }
+    .answer-value.placeholder {
+        color: #bdc3c7;
+    }
+    .answer-unit {
+        font-size: 1.45rem;
+        font-weight: bold;
+        color: #2c3e50;
+    }
+
+    /* 電卓起動ボタン */
+    .open-calc-btn {
+        width: 86px;
+        background-color: #34495e;
+        color: #ffffff;
+        border: none;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #1f2d3a;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.2;
+        padding: 4px;
+        gap: 3px;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .open-calc-btn .calc-svg {
+        width: 22px;
+        height: 22px;
+    }
+    .open-calc-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1f2d3a;
+    }
+
+    /* テンキー */
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .num-btn {
+        height: 58px;
+        font-size: 1.75rem;
+        font-weight: bold;
+        background-color: #ffffff;
+        color: #2c3e50;
+        border: 2px solid #bdc3c7;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #bdc3c7;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .num-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #bdc3c7;
+    }
+    .num-btn.func-btn {
+        background-color: #ecf0f1;
+        font-size: 1.2rem;
+        color: #555;
+    }
+    .num-btn.clear-btn {
+        background-color: #fdecea;
+        border-color: #e6b0aa;
+        color: #c0392b;
+        box-shadow: 0 4px 0 #e6b0aa;
+        font-size: 1.2rem;
+    }
+
+    /* 操作ボタン行（ヒント・できた！） */
+    .action-row {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .hint-btn {
+        flex: 1;
+        height: 62px;
+        font-size: 1.35rem;
+        font-weight: bold;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #ffffff;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .check-btn {
+        flex: 1.5;
+        height: 62px;
+        font-size: 1.7rem;
+        cursor: pointer;
+        border: 2px solid #00bfff;
+        background-color: #00bfff;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 10px;
+        outline: none;
+        box-shadow: 0 5px 0 #0088cc;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .check-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .check-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+
+    .instruction-red {
+        color: red;
+        font-size: 1rem;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 2px;
+        line-height: 1.6;
+    }
+
+    /* === 移動可能なフローティング計算機 === */
+    .floating-calc {
+        position: absolute;
+        top: 130px;
+        left: 615px;
+        width: 310px;
+        background-color: #2c3e50;
+        border-radius: 16px;
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        border: 3px solid #1a252f;
+        z-index: 5000;
+        display: none;
+        overflow: hidden;
+        touch-action: none;
+    }
+    .floating-calc.open {
+        display: block;
+    }
+
+    .calc-header {
+        background-color: #1a252f;
+        color: #ffffff;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: grab;
+        touch-action: none;
+    }
+    .calc-header:active {
+        cursor: grabbing;
+    }
+    .calc-title {
+        font-size: 1.02rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .calc-drag-hint {
+        font-size: 0.72rem;
+        color: #95a5a6;
+        font-weight: normal;
+    }
+    .calc-close-btn {
+        background-color: #e74c3c;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        width: 30px;
+        height: 30px;
+        font-size: 1.15rem;
+        font-weight: bold;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .calc-body {
+        padding: 12px;
+    }
+
+    .calc-screen {
+        background-color: #ecf0f1;
+        border-radius: 10px;
+        padding: 8px 12px;
+        text-align: right;
+        margin-bottom: 10px;
+        box-shadow: inset 0 2px 5px rgba(0,0,0,0.18);
+    }
+    .calc-expr {
+        font-size: 0.92rem;
+        color: #7f8c8d;
+        min-height: 20px;
+        font-weight: bold;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .calc-main-val {
+        font-size: 2.15rem;
+        font-weight: bold;
+        color: #2c3e50;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .calc-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+    }
+
+    .c-btn {
+        height: 48px;
+        font-size: 1.35rem;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        background-color: #ffffff;
+        color: #2c3e50;
+        box-shadow: 0 3px 0 #95a5a6;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .c-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #95a5a6;
+    }
+    .c-btn.c-op {
+        background-color: #f39c12;
+        color: #ffffff;
+        box-shadow: 0 3px 0 #c87f0a;
+    }
+    .c-btn.c-op.active-op {
+        background-color: #ffe082;
+        color: #2c3e50;
+    }
+    .c-btn.c-fn {
+        background-color: #bdc3c7;
+        color: #2c3e50;
+        font-size: 1.08rem;
+        box-shadow: 0 3px 0 #7f8c8d;
+    }
+    .c-btn.c-eq {
+        background-color: #3498db;
+        color: #ffffff;
+        box-shadow: 0 3px 0 #21618c;
+    }
+    .c-btn.c-apply {
+        grid-column: span 4;
+        height: 50px;
+        margin-top: 4px;
+        background-color: #2ecc71;
+        color: #ffffff;
+        font-size: 1.25rem;
+        box-shadow: 0 4px 0 #239b56;
+    }
+    .c-btn.c-apply:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #239b56;
+    }
+</style>
+</head>
+<body>
+
+    <div id="canvas-wrapper">
+        <div class="app-body">
+
+            <!-- スタート画面 -->
+            <div id="start-screen" class="start-screen">
+                <h1><ruby>売上<rt>うりあげ</rt></ruby>と<ruby>仕入<rt>しい</rt></ruby>れの<ruby>計算<rt>けいさん</rt></ruby>（レベル2）</h1>
+                <div class="start-sub">1<ruby>個<rt>こ</rt></ruby>の<ruby>値段<rt>ねだん</rt></ruby>と<ruby>個数<rt>こすう</rt></ruby>から、<ruby>計算機<rt>けいさんき</rt></ruby>もつかって<ruby>合計<rt>ごうけい</rt></ruby>を出そう！</div>
+                <button id="start-btn" class="start-btn">スタート</button>
+                <div style="margin-top: 30px; text-align: center;">
+                    <a href="index.html" class="menu-btn" style="background-color: #95a5a6;">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
+                </div>
+            </div>
+
+            <!-- メイン画面 -->
+            <div id="main-content" style="display: none;">
+                <div class="top-nav">
+                    <div class="toggle-group">
+                        <label class="settings-toggle"><input type="checkbox" id="speech-checkbox" checked> スピーチON</label>
+                        <label class="settings-toggle"><input type="checkbox" id="sound-checkbox" checked> <ruby>効果音<rt>こうかおん</rt></ruby>ON</label>
+                    </div>
+                    <a href="index.html" class="back-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>
+                </div>
+
+                <div id="status-bar" class="status-bar"></div>
+                <h1 id="question-title" class="question-title">・ 1<ruby>個<rt>こ</rt></ruby>の<ruby>値段<rt>ねだん</rt></ruby>と<ruby>個数<rt>こすう</rt></ruby>から、<ruby>合計<rt>ごうけい</rt></ruby>を<ruby>計算<rt>けいさん</rt></ruby>しましょう！</h1>
+
+                <div id="app"></div>
+                <div id="judge-overlay" class="judge-overlay"></div>
+            </div>
+
+            <!-- 移動可能なフローティング計算機 -->
+            <div id="floating-calc" class="floating-calc">
+                <div id="calc-header" class="calc-header">
+                    <div class="calc-title">
+                        <svg class="calc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h12V5H6zm0 6v3h3v-3H6zm4.5 0v3h3v-3h-3zm4.5 0v3h3v-3h-3zM6 16v3h3v-3H6zm4.5 0v3h3v-3h-3zm4.5 0v3h3v-3h-3z"/></svg>
+                        <span id="calc-target-label">けいさんき</span>
+                        <span class="calc-drag-hint">（ドラッグで移動）</span>
+                    </div>
+                    <button id="calc-close-btn" class="calc-close-btn" title="閉じる">×</button>
+                </div>
+                <div class="calc-body">
+                    <div class="calc-screen">
+                        <div id="calc-expr" class="calc-expr"></div>
+                        <div id="calc-main-val" class="calc-main-val">0</div>
+                    </div>
+                    <div class="calc-grid" id="calc-grid">
+                        <button class="c-btn c-fn" data-c="C">C</button>
+                        <button class="c-btn c-fn" data-c="BS">⌫</button>
+                        <button class="c-btn c-op" data-op="/">÷</button>
+                        <button class="c-btn c-op" data-op="*">×</button>
+
+                        <button class="c-btn" data-num="7">7</button>
+                        <button class="c-btn" data-num="8">8</button>
+                        <button class="c-btn" data-num="9">9</button>
+                        <button class="c-btn c-op" data-op="-">－</button>
+
+                        <button class="c-btn" data-num="4">4</button>
+                        <button class="c-btn" data-num="5">5</button>
+                        <button class="c-btn" data-num="6">6</button>
+                        <button class="c-btn c-op" data-op="+">＋</button>
+
+                        <button class="c-btn" data-num="1">1</button>
+                        <button class="c-btn" data-num="2">2</button>
+                        <button class="c-btn" data-num="3">3</button>
+                        <button class="c-btn c-eq" data-c="=">＝</button>
+
+                        <button class="c-btn" data-num="0" style="grid-column: span 2;">0</button>
+                        <button class="c-btn" data-num="00" style="grid-column: span 2;">00</button>
+
+                        <button id="calc-apply-btn" class="c-btn c-apply" data-c="APPLY">この答えをいれる</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 共通JavaScriptの読み込み -->
+    <script src="app-common.js"></script>
+
+    <script>
+        const CALC_ICON_SVG = '<svg class="calc-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h12V5H6zm0 6v3h3v-3H6zm4.5 0v3h3v-3h-3zm4.5 0v3h3v-3h-3zM6 16v3h3v-3H6zm4.5 0v3h3v-3h-3zm4.5 0v3h3v-3h-3z"/></svg>';
+
+        // === 共通JS未読み込み環境用の安全フォールバック ===
+        if (typeof AppAudio === 'undefined') {
+            window.AppAudio = {
+                speak: function(text) {
+                    const cb = document.getElementById('speech-checkbox');
+                    if (cb && !cb.checked) return;
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const uttr = new SpeechSynthesisUtterance(text);
+                        uttr.lang = 'ja-JP';
+                        window.speechSynthesis.speak(uttr);
+                    }
+                },
+                playQ: function() {},
+                playOk: function() {},
+                playNg: function() {}
+            };
+        }
+        if (typeof AppLogger === 'undefined') {
+            window.AppLogger = { save: function() {} };
+        }
+
+        // === カチッ音（Web Audio API） ===
+        const ClickSound = (function() {
+            let audioCtx = null;
+            function ensureCtx() {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+            return {
+                play: function(high) {
+                    const cb = document.getElementById('sound-checkbox');
+                    if (cb && !cb.checked) return;
+                    const ctx = ensureCtx();
+                    if (!ctx) return;
+
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(high ? 1050 : 750, now);
+                    osc.frequency.exponentialRampToValueAtTime(300, now + 0.04);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.048);
+                }
+            };
+        })();
+
+        // === 仮想キャンバスの自動スケール処理 ===
+        let currentScale = 1;
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const appBody = document.querySelector('.app-body');
+            if (!wrapper || !appBody) return;
+            const scaleX = wrapper.clientWidth / 1024;
+            const scaleY = wrapper.clientHeight / 768;
+            currentScale = Math.min(scaleX, scaleY);
+            appBody.style.transform = `scale(${currentScale})`;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function formatYen(num) {
+            return num.toLocaleString('ja-JP') + '円';
+        }
+
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // === 移動可能な計算機モジュール（乗除優先・式全体表示対応） ===
+        const FloatingCalc = (function() {
+            const el = document.getElementById('floating-calc');
+            const header = document.getElementById('calc-header');
+            const targetLabelEl = document.getElementById('calc-target-label');
+            const exprEl = document.getElementById('calc-expr');
+            const mainValEl = document.getElementById('calc-main-val');
+            const applyBtn = document.getElementById('calc-apply-btn');
+            const closeBtn = document.getElementById('calc-close-btn');
+            const grid = document.getElementById('calc-grid');
+
+            let isOpen = false;
+            let onApplyCallback = null;
+            let onCloseCallback = null;
+
+            // 式全体をトークン配列で保持（数値と演算子 '+', '-', '*', '/' が交互に入る）
+            let tokens = [];
+            let currentInput = '0';
+            let justEvaluated = false;
+            let lastExprText = '';
+
+            const OP_SYMBOLS = { '+': '＋', '-': '－', '*': '×', '/': '÷' };
+
+            function resetState() {
+                tokens = [];
+                currentInput = '0';
+                justEvaluated = false;
+                lastExprText = '';
+                renderScreen();
+            }
+
+            function formatTokenList(list) {
+                return list.map(item => {
+                    if (typeof item === 'number') {
+                        return item.toLocaleString('ja-JP');
+                    }
+                    return OP_SYMBOLS[item] || item;
+                }).join(' ');
+            }
+
+            // 乗除優先（第1パスで * /、第2パスで + -）でトークン配列を評価
+            function evaluateTokens(tokenList) {
+                if (tokenList.length === 0) return 0;
+                const list = [...tokenList];
+
+                // 第1パス：× と ÷ を左から順に計算
+                let i = 1;
+                while (i < list.length) {
+                    const op = list[i];
+                    if (op === '*' || op === '/') {
+                        const a = list[i - 1];
+                        const b = list[i + 1];
+                        let res = 0;
+                        if (op === '*') {
+                            res = a * b;
+                        } else {
+                            res = b === 0 ? 0 : Math.round((a / b) * 100) / 100;
+                        }
+                        list.splice(i - 1, 3, res);
+                    } else {
+                        i += 2;
+                    }
+                }
+
+                // 第2パス：＋ と － を左から順に計算
+                let result = list[0];
+                for (let j = 1; j < list.length; j += 2) {
+                    const op = list[j];
+                    const b = list[j + 1];
+                    if (op === '+') result += b;
+                    else if (op === '-') result -= b;
+                }
+                return Math.round(result * 100) / 100;
+            }
+
+            function renderScreen() {
+                // メイン表示：入力中の数値。演算子直後で未入力なら直前の数値を表示
+                let displayNum = 0;
+                if (currentInput !== '') {
+                    displayNum = Number(currentInput);
+                } else if (tokens.length >= 2) {
+                    displayNum = Number(tokens[tokens.length - 2]);
+                }
+                mainValEl.textContent = isNaN(displayNum) ? '0' : displayNum.toLocaleString('ja-JP');
+
+                // 上部の式表示：＝直後は確定式、入力中は式全体を表示
+                if (justEvaluated) {
+                    exprEl.textContent = lastExprText;
+                } else if (tokens.length > 0) {
+                    const displayList = (currentInput !== '') ? [...tokens, Number(currentInput)] : tokens;
+                    exprEl.textContent = formatTokenList(displayList);
+                } else {
+                    exprEl.textContent = '';
+                }
+
+                // 演算子ボタンを押した直後（次の数値待ち）に該当ボタンをハイライト
+                const isWaitingForNext = (currentInput === '' && tokens.length > 0);
+                const lastOp = isWaitingForNext ? tokens[tokens.length - 1] : null;
+                grid.querySelectorAll('.c-op').forEach(btn => {
+                    btn.classList.toggle('active-op', btn.dataset.op === lastOp);
+                });
+            }
+
+            function inputNum(str) {
+                if (justEvaluated) {
+                    // ＝の直後に数字を押したら新しい計算を開始
+                    tokens = [];
+                    justEvaluated = false;
+                    lastExprText = '';
+                    currentInput = (str === '00') ? '0' : str;
+                } else if (currentInput === '') {
+                    currentInput = (str === '00') ? '0' : str;
+                } else {
+                    if (currentInput.length >= 7) return;
+                    if (currentInput === '0') {
+                        currentInput = (str === '00') ? '0' : str;
+                    } else {
+                        currentInput += str;
+                    }
+                }
+                ClickSound.play(true);
+                renderScreen();
+            }
+
+            function inputOp(op) {
+                if (justEvaluated) {
+                    // ＝の結果を最初の数値として続けて計算
+                    tokens = [Number(currentInput), op];
+                    currentInput = '';
+                    justEvaluated = false;
+                    lastExprText = '';
+                } else if (currentInput === '' && tokens.length > 0) {
+                    // すでに演算子を押した直後なら末尾の演算子を差し替え
+                    tokens[tokens.length - 1] = op;
+                } else {
+                    tokens.push(Number(currentInput || '0'), op);
+                    currentInput = '';
+                }
+                ClickSound.play(false);
+                renderScreen();
+            }
+
+            function doEquals() {
+                if (justEvaluated || tokens.length === 0) return;
+
+                const evalList = (currentInput === '')
+                    ? tokens.slice(0, -1)
+                    : [...tokens, Number(currentInput)];
+                if (evalList.length === 0) return;
+
+                const res = evaluateTokens(evalList);
+                lastExprText = `${formatTokenList(evalList)} ＝`;
+                currentInput = String(res);
+                tokens = [];
+                justEvaluated = true;
+                renderScreen();
+            }
+
+            grid.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.dataset.num !== undefined) {
+                    inputNum(btn.dataset.num);
+                } else if (btn.dataset.op !== undefined) {
+                    inputOp(btn.dataset.op);
+                } else if (btn.dataset.c === 'C') {
+                    ClickSound.play(false);
+                    resetState();
+                } else if (btn.dataset.c === 'BS') {
+                    ClickSound.play(false);
+                    if (justEvaluated) {
+                        resetState();
+                    } else if (currentInput !== '') {
+                        if (currentInput.length <= 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) {
+                            currentInput = (tokens.length === 0) ? '0' : '';
+                        } else {
+                            currentInput = currentInput.slice(0, -1);
+                        }
+                        renderScreen();
+                    } else if (tokens.length >= 2) {
+                        // 演算子直後のBS：演算子を取り消して直前の数値を編集可能に戻す
+                        tokens.pop();
+                        const prevNum = tokens.pop();
+                        currentInput = (prevNum !== undefined) ? String(prevNum) : '0';
+                        renderScreen();
+                    }
+                } else if (btn.dataset.c === '=') {
+                    ClickSound.play(true);
+                    doEquals();
+                } else if (btn.dataset.c === 'APPLY') {
+                    // ＝を押し忘れていても式が残っていれば自動で計算してから代入
+                    if (tokens.length > 0 && !justEvaluated) {
+                        doEquals();
+                    }
+                    ClickSound.play(true);
+                    const finalNum = Math.max(0, Math.round(Number(currentInput) || 0));
+                    if (typeof onApplyCallback === 'function') {
+                        onApplyCallback(finalNum);
+                    }
+                    close();
+                }
+            });
+
+            // ドラッグ移動（マウス・タッチ両対応、仮想キャンバスのスケール補正つき）
+            let dragging = false;
+            let startClientX = 0;
+            let startClientY = 0;
+            let startLeft = 0;
+            let startTop = 0;
+
+            header.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button')) return;
+                dragging = true;
+                startClientX = e.clientX;
+                startClientY = e.clientY;
+                startLeft = el.offsetLeft;
+                startTop = el.offsetTop;
+                header.setPointerCapture(e.pointerId);
+            });
+
+            header.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const dx = (e.clientX - startClientX) / currentScale;
+                const dy = (e.clientY - startClientY) / currentScale;
+                const maxLeft = 1024 - el.offsetWidth;
+                const maxTop = 768 - el.offsetHeight;
+                const newLeft = Math.max(0, Math.min(maxLeft, startLeft + dx));
+                const newTop = Math.max(0, Math.min(maxTop, startTop + dy));
+                el.style.left = `${newLeft}px`;
+                el.style.top = `${newTop}px`;
+            });
+
+            header.addEventListener('pointerup', (e) => {
+                if (!dragging) return;
+                dragging = false;
+                try { header.releasePointerCapture(e.pointerId); } catch (_) {}
+            });
+
+            function close() {
+                isOpen = false;
+                el.classList.remove('open');
+                if (typeof onCloseCallback === 'function') {
+                    onCloseCallback();
+                }
+            }
+
+            closeBtn.addEventListener('click', () => {
+                ClickSound.play(false);
+                close();
+            });
+
+            return {
+                open: function(opts) {
+                    resetState();
+                    targetLabelEl.textContent = opts.label || 'けいさんき';
+                    applyBtn.textContent = opts.applyText || 'この答えをいれる';
+                    onApplyCallback = opts.onApply || null;
+                    onCloseCallback = opts.onClose || null;
+
+                    // 左側のカードを押したときは右寄りに、右側のボタンを押したときは左寄りに初期配置
+                    if (opts.preferredSide === 'right') {
+                        el.style.left = '620px';
+                        el.style.top = '135px';
+                    } else if (opts.preferredSide === 'left') {
+                        el.style.left = '90px';
+                        el.style.top = '135px';
+                    }
+
+                    isOpen = true;
+                    el.classList.add('open');
+                },
+                close: close,
+                isOpen: function() { return isOpen; }
+            };
+        })();
+
+        // === 問題生成（全10問・合計金額を自分で計算するレベル2） ===
+        function generateProblems() {
+            const items = [
+                { name: 'りんご', unit: '個', yomi: 'りんご', uYomi: 'こ' },
+                { name: 'パン', unit: '個', yomi: 'ぱん', uYomi: 'こ' },
+                { name: 'ノート', unit: '冊', yomi: 'のーと', uYomi: 'さつ' },
+                { name: 'えんぴつ', unit: '本', yomi: 'えんぴつ', uYomi: 'ほん' },
+                { name: 'ジュース', unit: '本', yomi: 'じゅーす', uYomi: 'ほん' },
+                { name: 'クッキー', unit: '袋', yomi: 'くっきー', uYomi: 'ふくろ' },
+                { name: 'ハンカチ', unit: '枚', yomi: 'はんかち', uYomi: 'まい' },
+                { name: 'ケーキ', unit: '個', yomi: 'けーき', uYomi: 'こ' }
+            ];
+
+            function pick(arr) {
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+
+            const list = [];
+
+            // 1〜2問目：1個○円の商品を○個売った（売上合計を計算）
+            const salesSpecs = shuffle([
+                { unitPrice: 120, qty: 4 },
+                { unitPrice: 150, qty: 6 },
+                { unitPrice: 200, qty: 7 },
+                { unitPrice: 250, qty: 4 }
+            ]).slice(0, 2);
+
+            salesSpecs.forEach(s => {
+                const it = pick(items);
+                const totalSales = s.unitPrice * s.qty;
+                list.push({
+                    type: 'calc_sales',
+                    badgeText: '<ruby>売上<rt>うりあげ</rt></ruby>を<ruby>計算<rt>けいさん</rt></ruby>しよう',
+                    badgeClass: 'cat-sales',
+                    storyHtml: `1${it.unit} ${s.unitPrice}円の ${it.name} が ${s.qty}${it.unit} <ruby>売<rt>う</rt></ruby>れました。<br><ruby>売上<rt>うりあげ</rt></ruby>は <ruby>全部<rt>ぜんぶ</rt></ruby>で いくらですか？`,
+                    speechText: `1${it.uYomi} ${s.unitPrice}えんの ${it.yomi} が ${s.qty}${it.uYomi} うれました。うりあげは ぜんぶで いくらですか？`,
+                    sales: totalSales,
+                    cost: null,
+                    profit: null,
+                    salesSub: `${s.unitPrice}円 × ${s.qty}${it.unit}`,
+                    costSub: '',
+                    profitSub: '',
+                    targetField: 'sales',
+                    answer: totalSales,
+                    hintHtml: `<ruby>売上<rt>うりあげ</rt></ruby> ＝ 1${it.unit}の<ruby>値段<rt>ねだん</rt></ruby> × <ruby>売<rt>う</rt></ruby>れた<ruby>数<rt>かず</rt></ruby><br>式：${s.unitPrice} × ${s.qty} ＝ ？`,
+                    hintSpeech: `1${it.uYomi} ${s.unitPrice}えんが ${s.qty}${it.uYomi} うれたので、${s.unitPrice} かける ${s.qty} を けいさんしよう。`
+                });
+            });
+
+            // 3〜4問目：1個○円の商品を○個仕入れた（仕入れ合計を計算）
+            const costSpecs = shuffle([
+                { unitPrice: 80, qty: 5 },
+                { unitPrice: 90, qty: 6 },
+                { unitPrice: 130, qty: 3 },
+                { unitPrice: 150, qty: 5 }
+            ]).slice(0, 2);
+
+            costSpecs.forEach(c => {
+                const it = pick(items);
+                const totalCost = c.unitPrice * c.qty;
+                list.push({
+                    type: 'calc_cost',
+                    badgeText: '<ruby>仕入<rt>しい</rt></ruby>れを<ruby>計算<rt>けいさん</rt></ruby>しよう',
+                    badgeClass: 'cat-cost',
+                    storyHtml: `1${it.unit} ${c.unitPrice}円の ${it.name} を ${c.qty}${it.unit} <ruby>仕入<rt>しい</rt></ruby>れました。<br><ruby>仕入<rt>しい</rt></ruby>れは <ruby>全部<rt>ぜんぶ</rt></ruby>で いくらですか？`,
+                    speechText: `1${it.uYomi} ${c.unitPrice}えんの ${it.yomi} を ${c.qty}${it.uYomi} しいれました。しいれは ぜんぶで いくらですか？`,
+                    sales: null,
+                    cost: totalCost,
+                    profit: null,
+                    salesSub: '',
+                    costSub: `${c.unitPrice}円 × ${c.qty}${it.unit}`,
+                    profitSub: '',
+                    targetField: 'cost',
+                    answer: totalCost,
+                    hintHtml: `<ruby>仕入<rt>しい</rt></ruby>れ ＝ 1${it.unit}の<ruby>値段<rt>ねだん</rt></ruby> × <ruby>仕入<rt>しい</rt></ruby>れた<ruby>数<rt>かず</rt></ruby><br>式：${c.unitPrice} × ${c.qty} ＝ ？`,
+                    hintSpeech: `1${it.uYomi} ${c.unitPrice}えんを ${c.qty}${it.uYomi} しいれたので、${c.unitPrice} かける ${c.qty} を けいさんしよう。`
+                });
+            });
+
+            // 5〜7問目：1個○円で仕入れ、1個○円で○個すべて売った（売上・仕入れの合計は非表示！）
+            const profitSpecs = shuffle([
+                { unitCost: 100, unitSales: 150, qty: 4 },
+                { unitCost: 80, unitSales: 120, qty: 5 },
+                { unitCost: 120, unitSales: 180, qty: 3 },
+                { unitCost: 200, unitSales: 260, qty: 5 },
+                { unitCost: 150, unitSales: 200, qty: 6 }
+            ]).slice(0, 3);
+
+            profitSpecs.forEach(p => {
+                const it = pick(items);
+                const totalSales = p.unitSales * p.qty;
+                const totalCost = p.unitCost * p.qty;
+                const totalProfit = totalSales - totalCost;
+                list.push({
+                    type: 'calc_profit_same_qty',
+                    badgeText: '<ruby>自分<rt>じぶん</rt></ruby>で<ruby>合計<rt>ごうけい</rt></ruby>を出そう（<ruby>利益<rt>りえき</rt></ruby>）',
+                    badgeClass: 'cat-profit',
+                    storyHtml: `1${it.unit} ${p.unitCost}円で<ruby>仕入<rt>しい</rt></ruby>れた ${it.name} を、1${it.unit} ${p.unitSales}円で ${p.qty}${it.unit} <ruby>売<rt>う</rt></ruby>りました。<br><ruby>利益<rt>りえき</rt></ruby>は <ruby>全部<rt>ぜんぶ</rt></ruby>で いくらですか？`,
+                    speechText: `1${it.uYomi} ${p.unitCost}えんで しいれた ${it.yomi} を、1${it.uYomi} ${p.unitSales}えんで ${p.qty}${it.uYomi} うりました。りえきは ぜんぶで いくらですか？`,
+                    sales: totalSales,
+                    cost: totalCost,
+                    profit: totalProfit,
+                    hideSalesAndCost: true,
+                    salesSub: `${p.unitSales}円 × ${p.qty}${it.unit}`,
+                    costSub: `${p.unitCost}円 × ${p.qty}${it.unit}`,
+                    profitSub: '',
+                    targetField: 'profit',
+                    answer: totalProfit,
+                    hintHtml: `<ruby>売上<rt>うりあげ</rt></ruby>：${p.unitSales}×${p.qty}＝${totalSales}円 ／ <ruby>仕入<rt>しい</rt></ruby>れ：${p.unitCost}×${p.qty}＝${totalCost}円<br><ruby>利益<rt>りえき</rt></ruby> ＝ ${totalSales} － ${totalCost} ＝ ？`,
+                    hintSpeech: `うりあげは ${p.unitSales} かける ${p.qty} で ${totalSales}えん。しいれは ${p.unitCost} かける ${p.qty} で ${totalCost}えん。ひきざん しよう。`
+                });
+            });
+
+            // 8〜10問目：チャレンジ！仕入れた数と売れた数が違う（売れ残りあり・合計は非表示！）
+            const challengeSpecs = shuffle([
+                { unitCost: 100, buyQty: 6, unitSales: 200, sellQty: 5 },
+                { unitCost: 80,  buyQty: 5, unitSales: 150, sellQty: 4 },
+                { unitCost: 100, buyQty: 5, unitSales: 180, sellQty: 4 },
+                { unitCost: 150, buyQty: 4, unitSales: 300, sellQty: 3 },
+                { unitCost: 120, buyQty: 5, unitSales: 250, sellQty: 4 }
+            ]).slice(0, 3);
+
+            challengeSpecs.forEach(ch => {
+                const it = pick(items);
+                const totalSales = ch.unitSales * ch.sellQty;
+                const totalCost = ch.unitCost * ch.buyQty;
+                const totalProfit = totalSales - totalCost;
+                list.push({
+                    type: 'calc_profit_diff_qty',
+                    badgeText: 'チャレンジ！（<ruby>売<rt>う</rt></ruby>れ<ruby>残<rt>のこ</rt></ruby>りあり）',
+                    badgeClass: 'cat-challenge',
+                    storyHtml: `1${it.unit} ${ch.unitCost}円の ${it.name} を ${ch.buyQty}${it.unit} <ruby>仕入<rt>しい</rt></ruby>れ、そのうち ${ch.sellQty}${it.unit} を 1${it.unit} ${ch.unitSales}円で<ruby>売<rt>う</rt></ruby>りました。<br><ruby>利益<rt>りえき</rt></ruby>は いくらですか？`,
+                    speechText: `1${it.uYomi} ${ch.unitCost}えんの ${it.yomi} を ${ch.buyQty}${it.uYomi} しいれ、そのうち ${ch.sellQty}${it.uYomi} を 1${it.uYomi} ${ch.unitSales}えんで うりました。りえきは いくらですか？`,
+                    sales: totalSales,
+                    cost: totalCost,
+                    profit: totalProfit,
+                    hideSalesAndCost: true,
+                    salesSub: `${ch.unitSales}円 × ${ch.sellQty}${it.unit}`,
+                    costSub: `${ch.unitCost}円 × ${ch.buyQty}${it.unit}`,
+                    profitSub: '',
+                    targetField: 'profit',
+                    answer: totalProfit,
+                    hintHtml: `<ruby>売上<rt>うりあげ</rt></ruby>：${ch.unitSales}×${ch.sellQty}＝${totalSales}円 ／ <ruby>仕入<rt>しい</rt></ruby>れ：${ch.unitCost}×${ch.buyQty}＝${totalCost}円<br><ruby>利益<rt>りえき</rt></ruby> ＝ ${totalSales} － ${totalCost} ＝ ？`,
+                    hintSpeech: `うりあげは ${ch.unitSales} かける ${ch.sellQty} で ${totalSales}えん。しいれは ${ch.unitCost} かける ${ch.buyQty} で ${totalCost}えん。${totalSales} ひく ${totalCost} を けいさんしよう。`
+                });
+            });
+
+            return list;
+        }
+
+        const problems = generateProblems();
+        let currentIndex = 0;
+        let mistakeCount = 0;
+        const appContainer = document.getElementById('app');
+        let problemStartTime;
+        let currentKeyHandler = null;
+
+        function renderProblem() {
+            FloatingCalc.close();
+            if (currentKeyHandler) {
+                window.removeEventListener('keydown', currentKeyHandler);
+                currentKeyHandler = null;
+            }
+            appContainer.innerHTML = '';
+            problemStartTime = new Date();
+
+            if (currentIndex >= problems.length) {
+                document.getElementById('status-bar').style.display = 'none';
+                document.getElementById('question-title').style.display = 'none';
+
+                const clearMsg = document.createElement('div');
+                clearMsg.className = 'clear-message';
+
+                let htmlContent = `<h2><ruby>全<rt>ぜん</rt></ruby>10<ruby>問合格<rt>もんごうかく</rt></ruby>！！</h2>`;
+                htmlContent += `<div class="final-result-details">`;
+                htmlContent += `<div><ruby>間違<rt>まちが</rt></ruby>えた<ruby>回数<rt>かいすう</rt></ruby>： <strong>${mistakeCount}</strong> <ruby>回<rt>かい</rt></ruby></div>`;
+                if (mistakeCount === 0) {
+                    htmlContent += `<div style="color: blue; font-weight: bold; margin-top: 15px;">パーフェクトです！<ruby>素晴<rt>すば</rt></ruby>らしい<ruby>成績<rt>せいせき</rt></ruby>です。</div>`;
+                }
+                htmlContent += `</div>`;
+                htmlContent += `<div style="margin-top: 25px;">`;
+                htmlContent += `<button class="retry-btn" onclick="location.reload()">もう<ruby>一度挑戦<rt>いちどちょうせん</rt></ruby>する</button>`;
+                htmlContent += `<a href="index.html" class="menu-btn">メニューへ<ruby>戻<rt>もど</rt></ruby>る</a>`;
+                htmlContent += `</div>`;
+
+                clearMsg.innerHTML = htmlContent;
+                appContainer.appendChild(clearMsg);
+                AppAudio.speak("レベル2、ぜんもんごうかくです。おつかれさまでした。");
+                return;
+            }
+
+            document.getElementById('status-bar').style.display = 'block';
+            document.getElementById('question-title').style.display = 'block';
+            document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
+
+            const prob = problems[currentIndex];
+            let inputStr = '';
+            let hintShown = false;
+            let isSolved = false;
+            let usedCalc = false;
+
+            AppAudio.speak(`だい ${currentIndex + 1} もん。${prob.speechText}`);
+            AppAudio.playQ();
+
+            function getCardInitialText(field) {
+                if (prob.targetField === field) return '？ 円';
+                if (prob.hideSalesAndCost && (field === 'sales' || field === 'cost')) return '？ 円';
+                if (prob[field] === null) return '―';
+                return formatYen(prob[field]);
+            }
+
+            const salesText = getCardInitialText('sales');
+            const costText = getCardInitialText('cost');
+            const profitText = getCardInitialText('profit');
+
+            const isSalesUnused = (prob.sales === null);
+            const isCostUnused = (prob.cost === null);
+            const isProfitUnused = (prob.profit === null);
+            const isOpUnused = isSalesUnused || isCostUnused || isProfitUnused;
+
+            const salesCalcClass = (prob.hideSalesAndCost && prob.targetField !== 'sales') ? 'calc-needed' : '';
+            const costCalcClass = (prob.hideSalesAndCost && prob.targetField !== 'cost') ? 'calc-needed' : '';
+
+            const container = document.createElement('div');
+            container.className = 'problem-container';
+
+            container.innerHTML = `
+                <div class="quiz-layout">
+                    <!-- 左側：問題文・関係図・ヒント -->
+                    <div class="visual-area">
+                        <div>
+                            <div class="category-badge ${prob.badgeClass}">${prob.badgeText}</div>
+                            <div class="story-box">${prob.storyHtml}</div>
+                        </div>
+
+                        <div class="diagram-area">
+                            <div id="card-sales" class="money-card card-sales ${prob.targetField === 'sales' ? 'is-target' : ''} ${isSalesUnused ? 'is-unused' : 'clickable-card'}">
+                                <div class="card-label"><ruby>売上<rt>うりあげ</rt></ruby></div>
+                                <div id="card-sales-val" class="card-value ${salesCalcClass}">${salesText}</div>
+                                ${prob.salesSub ? `<div class="card-sub">${prob.salesSub}</div>` : ''}
+                                ${!isSalesUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
+                            </div>
+                            <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">－</div>
+                            <div id="card-cost" class="money-card card-cost ${prob.targetField === 'cost' ? 'is-target' : ''} ${isCostUnused ? 'is-unused' : 'clickable-card'}">
+                                <div class="card-label"><ruby>仕入<rt>しい</rt></ruby>れ</div>
+                                <div id="card-cost-val" class="card-value ${costCalcClass}">${costText}</div>
+                                ${prob.costSub ? `<div class="card-sub">${prob.costSub}</div>` : ''}
+                                ${!isCostUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
+                            </div>
+                            <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">＝</div>
+                            <div id="card-profit" class="money-card card-profit ${prob.targetField === 'profit' ? 'is-target' : ''} ${isProfitUnused ? 'is-unused' : 'clickable-card'}">
+                                <div class="card-label"><ruby>利益<rt>りえき</rt></ruby></div>
+                                <div id="card-profit-val" class="card-value">${profitText}</div>
+                                ${!isProfitUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
+                            </div>
+                        </div>
+
+                        <div id="hint-box" class="hint-box hidden-hint">
+                            <span>わからないときは「ヒント」や「けいさん」を<ruby>押<rt>お</rt></ruby>してみよう</span>
+                        </div>
+                    </div>
+
+                    <!-- 右側：答え入力＆テンキー -->
+                    <div class="control-panel">
+                        <div class="answer-row">
+                            <div id="answer-display-box" class="answer-display-box" title="タップで計算機をひらく">
+                                <span class="answer-prefix"><ruby>答<rt>こた</rt></ruby>え</span>
+                                <span id="answer-value" class="answer-value placeholder">0</span>
+                                <span class="answer-unit"><ruby>円<rt>えん</rt></ruby></span>
+                            </div>
+                            <button id="open-calc-btn" class="open-calc-btn" title="計算機をひらく">
+                                ${CALC_ICON_SVG}
+                                <span>けいさんき</span>
+                            </button>
+                        </div>
+
+                        <div class="numpad" id="numpad">
+                            <button class="num-btn" data-val="7">7</button>
+                            <button class="num-btn" data-val="8">8</button>
+                            <button class="num-btn" data-val="9">9</button>
+                            <button class="num-btn" data-val="4">4</button>
+                            <button class="num-btn" data-val="5">5</button>
+                            <button class="num-btn" data-val="6">6</button>
+                            <button class="num-btn" data-val="1">1</button>
+                            <button class="num-btn" data-val="2">2</button>
+                            <button class="num-btn" data-val="3">3</button>
+                            <button class="num-btn clear-btn" data-action="clear">クリア</button>
+                            <button class="num-btn" data-val="0">0</button>
+                            <button class="num-btn func-btn" data-action="back">1<ruby>字消<rt>じけ</rt></ruby>す</button>
+                        </div>
+
+                        <div class="action-row">
+                            <button id="hint-btn" class="hint-btn">ヒント</button>
+                            <button id="check-btn" class="check-btn">できた！</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="instruction-red">
+                    ※<ruby>枠<rt>わく</rt></ruby>をタップすると<ruby>計算<rt>けいさん</rt></ruby>して<ruby>枠<rt>わく</rt></ruby>に<ruby>入<rt>い</rt></ruby>れられます。<ruby>最後<rt>さいご</rt></ruby>に<ruby>答<rt>こた</rt></ruby>えを<ruby>入力<rt>にゅうりょく</rt></ruby>して「できた！」を<ruby>押<rt>お</rt></ruby>しましょう。
+                </div>
+            `;
+
+            appContainer.appendChild(container);
+
+            const answerValueEl = document.getElementById('answer-value');
+            const answerDisplayBox = document.getElementById('answer-display-box');
+            const openCalcBtn = document.getElementById('open-calc-btn');
+            const hintBoxEl = document.getElementById('hint-box');
+            const hintBtn = document.getElementById('hint-btn');
+            const checkBtn = document.getElementById('check-btn');
+            const numpad = document.getElementById('numpad');
+
+            const cardEls = {
+                sales: document.getElementById('card-sales'),
+                cost: document.getElementById('card-cost'),
+                profit: document.getElementById('card-profit')
+            };
+
+            function clearCardHighlights() {
+                Object.values(cardEls).forEach(c => c && c.classList.remove('is-calc-active'));
+            }
+
+            function updateDisplay() {
+                if (inputStr === '') {
+                    answerValueEl.textContent = '0';
+                    answerValueEl.classList.add('placeholder');
+                } else {
+                    answerValueEl.textContent = Number(inputStr).toLocaleString('ja-JP');
+                    answerValueEl.classList.remove('placeholder');
+                }
+            }
+
+            function setAnswerFromCalc(val) {
+                inputStr = String(val);
+                updateDisplay();
+            }
+
+            // カードや答え欄から計算機を開く処理
+            function openCalculatorFor(field, preferredSide) {
+                if (isSolved) return;
+                usedCalc = true;
+                ClickSound.play(true);
+                clearCardHighlights();
+
+                if (cardEls[field]) {
+                    cardEls[field].classList.add('is-calc-active');
+                }
+
+                const labelMap = {
+                    sales: '売上の計算',
+                    cost: '仕入れの計算',
+                    profit: '利益の計算',
+                    answer: '答えの計算'
+                };
+                const targetNameMap = {
+                    sales: '売上',
+                    cost: '仕入れ',
+                    profit: '利益',
+                    answer: '答え'
+                };
+
+                FloatingCalc.open({
+                    label: labelMap[field] || 'けいさんき',
+                    applyText: `「${targetNameMap[field]}」にいれる`,
+                    preferredSide: preferredSide,
+                    onApply: function(resultNum) {
+                        if (field === 'answer') {
+                            // 答え欄・けいさんきボタンから開いた場合のみ解答欄へ代入
+                            setAnswerFromCalc(resultNum);
+                        } else {
+                            // 枠をクリックした場合は、必ずクリックした枠へ代入
+                            const valEl = document.getElementById(`card-${field}-val`);
+                            if (valEl) {
+                                valEl.textContent = formatYen(resultNum);
+                                valEl.classList.remove('calc-needed');
+                                valEl.classList.add('memo-filled');
+                            }
+                        }
+                    },
+                    onClose: function() {
+                        clearCardHighlights();
+                    }
+                });
+            }
+
+            if (!isSalesUnused) {
+                cardEls.sales.addEventListener('click', () => openCalculatorFor('sales', 'right'));
+            }
+            if (!isCostUnused) {
+                cardEls.cost.addEventListener('click', () => openCalculatorFor('cost', 'right'));
+            }
+            if (!isProfitUnused) {
+                cardEls.profit.addEventListener('click', () => openCalculatorFor('profit', 'right'));
+            }
+            answerDisplayBox.addEventListener('click', () => openCalculatorFor('answer', 'left'));
+            openCalcBtn.addEventListener('click', () => openCalculatorFor('answer', 'left'));
+
+            function appendDigit(d) {
+                if (isSolved) return;
+                if (inputStr.length >= 6) return;
+                if (inputStr === '0') {
+                    inputStr = d;
+                } else {
+                    inputStr += d;
+                }
+                ClickSound.play(true);
+                updateDisplay();
+            }
+
+            function backspace() {
+                if (isSolved) return;
+                inputStr = inputStr.slice(0, -1);
+                ClickSound.play(false);
+                updateDisplay();
+            }
+
+            function clearInput() {
+                if (isSolved) return;
+                inputStr = '';
+                ClickSound.play(false);
+                updateDisplay();
+            }
+
+            numpad.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.dataset.val !== undefined) {
+                    appendDigit(btn.dataset.val);
+                } else if (btn.dataset.action === 'back') {
+                    backspace();
+                } else if (btn.dataset.action === 'clear') {
+                    clearInput();
+                }
+            });
+
+            hintBtn.addEventListener('click', () => {
+                if (!hintShown) {
+                    hintShown = true;
+                    hintBoxEl.classList.remove('hidden-hint');
+                    hintBoxEl.innerHTML = `<span>${prob.hintHtml}</span>`;
+                }
+                AppAudio.speak(prob.hintSpeech);
+            });
+
+            function checkAnswer() {
+                if (isSolved) return;
+                if (inputStr === '') {
+                    AppAudio.speak('すうじを にゅうりょく してね。');
+                    return;
+                }
+
+                FloatingCalc.close();
+                const userNum = Number(inputStr);
+                const isCorrect = (userNum === prob.answer);
+
+                AppLogger.save({
+                    storageKey: "sales_purchase_lv2_history",
+                    problemType: "売上と仕入れの計算（レベル2）",
+                    problemContent: prob.speechText,
+                    userAnswer: `${userNum}円 (正解: ${prob.answer}円)`,
+                    startTime: problemStartTime,
+                    endTime: new Date(),
+                    inputMethod: usedCalc ? "計算機使用" : "テンキー入力",
+                    isCorrect: isCorrect
+                });
+
+                const overlayJudge = document.getElementById('judge-overlay');
+                if (isCorrect) {
+                    isSolved = true;
+
+                    const salesEl = document.getElementById('card-sales-val');
+                    const costEl = document.getElementById('card-cost-val');
+                    const profitEl = document.getElementById('card-profit-val');
+                    if (salesEl && prob.sales !== null) {
+                        salesEl.textContent = formatYen(prob.sales);
+                        salesEl.classList.remove('calc-needed', 'memo-filled');
+                    }
+                    if (costEl && prob.cost !== null) {
+                        costEl.textContent = formatYen(prob.cost);
+                        costEl.classList.remove('calc-needed', 'memo-filled');
+                    }
+                    if (profitEl && prob.profit !== null) {
+                        profitEl.textContent = formatYen(prob.profit);
+                        profitEl.classList.remove('memo-filled');
+                    }
+
+                    overlayJudge.textContent = 'せいかい！';
+                    overlayJudge.className = 'judge-overlay show';
+                    AppAudio.speak(`せいかい！ こたえは ${prob.answer}えん です。`);
+                    AppAudio.playOk();
+
+                    checkBtn.disabled = true;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1500);
+                    setTimeout(() => { currentIndex++; renderProblem(); }, 1800);
+                } else {
+                    overlayJudge.textContent = 'おしい！';
+                    overlayJudge.className = 'judge-overlay incorrect show';
+                    AppAudio.speak("おしい！ もういちど けいさんして みよう。");
+                    AppAudio.playNg();
+                    mistakeCount++;
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                }
+            }
+
+            checkBtn.addEventListener('click', checkAnswer);
+
+            // キーボード入力にも対応（計算機が開いている間は誤入力を防止）
+            currentKeyHandler = function(e) {
+                if (FloatingCalc.isOpen()) {
+                    if (e.key === 'Escape') FloatingCalc.close();
+                    return;
+                }
+                if (e.key >= '0' && e.key <= '9') {
+                    appendDigit(e.key);
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    backspace();
+                } else if (e.key === 'Escape' || e.key === 'Delete') {
+                    clearInput();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            };
+            window.addEventListener('keydown', currentKeyHandler);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            renderProblem();
+        });
+    </script>
+</body>
+</html>
