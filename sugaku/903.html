@@ -85,16 +85,10 @@
     }
     .status-bar {
         text-align: center;
-        font-size: 1.2rem;
+        font-size: 1.25rem;
         font-weight: bold;
         color: #555;
-        margin-bottom: 2px;
-    }
-    .question-title {
-        font-size: 1.42rem;
-        margin: 2px 0 8px 0;
-        color: #2c3e50;
-        line-height: 1.6;
+        margin-bottom: 6px;
     }
     .judge-overlay {
         position: fixed;
@@ -210,23 +204,23 @@
         align-items: stretch;
         justify-content: space-between;
         width: 100%;
-        gap: 20px;
+        gap: 16px;
         background-color: #f9f9f9;
-        padding: 16px 20px;
+        padding: 14px 18px;
         border-radius: 12px;
         border: 2px solid #eee;
         box-sizing: border-box;
         margin: 4px 0 8px 0;
     }
 
-    /* 左側：問題カード・関係図エリア */
+    /* 左側：問題カード・関係図エリア（拡大） */
     .visual-area {
-        width: 530px;
-        height: 455px;
+        width: 615px;
+        height: 515px;
         background-color: #ffffff;
         border: 2px solid #dfe6e9;
         border-radius: 12px;
-        padding: 14px 16px;
+        padding: 16px 18px;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -239,7 +233,7 @@
         align-self: flex-start;
         padding: 4px 14px;
         border-radius: 20px;
-        font-size: 0.95rem;
+        font-size: 0.96rem;
         font-weight: bold;
         color: #fff;
         background-color: #3498db;
@@ -255,10 +249,10 @@
         background-color: #f4f9fd;
         border-left: 6px solid #3498db;
         border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 1.18rem;
+        padding: 12px 16px;
+        font-size: 1.32rem;
         font-weight: bold;
-        line-height: 1.65;
+        line-height: 1.68;
         color: #2c3e50;
     }
 
@@ -267,18 +261,18 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
+        gap: 8px;
         margin: 4px 0;
     }
 
     .money-card {
         flex: 1;
         border-radius: 12px;
-        padding: 8px 5px;
+        padding: 10px 6px;
         text-align: center;
         border: 3px solid #ccc;
         background-color: #fff;
-        min-height: 104px;
+        min-height: 118px;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -321,13 +315,13 @@
     }
 
     .tap-calc-tag {
-        font-size: 0.72rem;
+        font-size: 0.76rem;
         font-weight: bold;
         color: #fff;
         background-color: #7f8c8d;
         border-radius: 10px;
-        padding: 2px 7px;
-        margin: 4px auto 0 auto;
+        padding: 2px 8px;
+        margin: 5px auto 0 auto;
         display: inline-flex;
         align-items: center;
         gap: 3px;
@@ -337,41 +331,46 @@
     .money-card.is-target .tap-calc-tag { background-color: #e74c3c; }
 
     .card-label {
-        font-size: 0.9rem;
+        font-size: 0.98rem;
         font-weight: bold;
         color: #555;
         margin-bottom: 2px;
     }
     .card-value {
-        font-size: 1.38rem;
+        font-size: 1.52rem;
         font-weight: bold;
         color: #2c3e50;
     }
     .card-value.calc-needed {
         color: #7f8c8d;
-        font-size: 1.25rem;
+        font-size: 1.38rem;
     }
     .card-value.memo-filled {
         color: #1b4f72;
-        font-size: 1.42rem;
+        font-size: 1.52rem;
     }
     .money-card.is-target .card-value {
         color: #e74c3c;
-        font-size: 1.52rem;
+        font-size: 1.68rem;
     }
     .card-sub {
-        font-size: 0.78rem;
+        font-size: 0.84rem;
         font-weight: bold;
         color: #555;
-        margin-top: 3px;
+        margin-top: 4px;
         background: rgba(255,255,255,0.8);
         border-radius: 6px;
         padding: 2px 4px;
         line-height: 1.3;
     }
 
+    /* ヒント押下前非表示用（レイアウトがガタつかない visibility: hidden） */
+    .hidden-sub {
+        visibility: hidden;
+    }
+
     .op-symbol {
-        font-size: 1.6rem;
+        font-size: 1.8rem;
         font-weight: bold;
         color: #7f8c8d;
     }
@@ -382,7 +381,7 @@
         border: 2px solid #ffb74d;
         border-radius: 8px;
         padding: 6px 12px;
-        font-size: 0.98rem;
+        font-size: 1rem;
         font-weight: bold;
         color: #d35400;
         text-align: center;
@@ -395,11 +394,11 @@
         border: 2px solid #ffe082;
         border-radius: 10px;
         padding: 8px 12px;
-        font-size: 0.98rem;
+        font-size: 1.02rem;
         font-weight: bold;
         color: #795548;
         line-height: 1.55;
-        min-height: 54px;
+        min-height: 58px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -411,9 +410,10 @@
         color: #95a5a6;
     }
 
-    /* 右側：入力＆テンキーパネル */
+    /* 右側：入力＆テンキーパネル（コンパクト化） */
     .control-panel {
         flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -423,13 +423,13 @@
     /* 黒字・赤字選択ボタン（第5〜6問用） */
     .profit-loss-selector {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
     }
     .pl-btn {
         flex: 1;
-        height: 50px;
-        font-size: 1.15rem;
+        height: 48px;
+        font-size: 1.05rem;
         font-weight: bold;
         border-radius: 10px;
         border: 3px solid #bdc3c7;
@@ -464,14 +464,14 @@
     }
     .control-panel.has-pl-selector .answer-display-box {
         min-height: 54px;
-        padding: 6px 12px;
+        padding: 5px 10px;
     }
     .control-panel.has-pl-selector .answer-value {
-        font-size: 2.1rem;
+        font-size: 1.95rem;
     }
     .control-panel.has-pl-selector .num-btn {
-        height: 49px;
-        font-size: 1.6rem;
+        height: 52px;
+        font-size: 1.55rem;
     }
     .control-panel.has-pl-selector .hint-btn,
     .control-panel.has-pl-selector .check-btn {
@@ -480,21 +480,22 @@
 
     .answer-row {
         display: flex;
-        gap: 8px;
+        gap: 6px;
         align-items: stretch;
     }
 
     .answer-display-box {
         flex: 1;
+        min-width: 0;
         background-color: #ffffff;
         border: 3px solid #3498db;
         border-radius: 12px;
-        padding: 8px 14px;
+        padding: 6px 10px;
         display: flex;
         align-items: baseline;
         justify-content: flex-end;
-        gap: 6px;
-        min-height: 62px;
+        gap: 4px;
+        min-height: 60px;
         box-sizing: border-box;
         cursor: pointer;
     }
@@ -502,35 +503,36 @@
         background-color: #f7fbff;
     }
     .answer-prefix {
-        font-size: 1.02rem;
+        font-size: 0.92rem;
         font-weight: bold;
         color: #7f8c8d;
         margin-right: auto;
         white-space: nowrap;
     }
     .answer-value {
-        font-size: 2.35rem;
+        font-size: 2.15rem;
         font-weight: bold;
         color: #2c3e50;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
     }
     .answer-value.placeholder {
         color: #bdc3c7;
     }
     .answer-unit {
-        font-size: 1.45rem;
+        font-size: 1.25rem;
         font-weight: bold;
         color: #2c3e50;
     }
 
-    /* 電卓起動ボタン */
+    /* 電卓起動ボタン（幅64pxにコンパクト化） */
     .open-calc-btn {
-        width: 86px;
+        width: 64px;
+        flex-shrink: 0;
         background-color: #34495e;
         color: #ffffff;
         border: none;
         border-radius: 12px;
-        font-size: 0.82rem;
+        font-size: 0.72rem;
         font-weight: bold;
         cursor: pointer;
         box-shadow: 0 4px 0 #1f2d3a;
@@ -538,15 +540,15 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        line-height: 1.2;
-        padding: 4px;
+        line-height: 1.15;
+        padding: 4px 2px;
         gap: 3px;
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
     }
     .open-calc-btn .calc-svg {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
     }
     .open-calc-btn:active {
         transform: translateY(3px);
@@ -561,8 +563,8 @@
     }
 
     .num-btn {
-        height: 58px;
-        font-size: 1.75rem;
+        height: 62px;
+        font-size: 1.7rem;
         font-weight: bold;
         background-color: #ffffff;
         color: #2c3e50;
@@ -579,7 +581,7 @@
     }
     .num-btn.func-btn {
         background-color: #ecf0f1;
-        font-size: 1.2rem;
+        font-size: 1.08rem;
         color: #555;
     }
     .num-btn.clear-btn {
@@ -587,20 +589,20 @@
         border-color: #e6b0aa;
         color: #c0392b;
         box-shadow: 0 4px 0 #e6b0aa;
-        font-size: 1.2rem;
+        font-size: 1.08rem;
     }
 
     /* 操作ボタン行（ヒント・できた！） */
     .action-row {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
     }
 
     .hint-btn {
         flex: 1;
         height: 62px;
-        font-size: 1.35rem;
+        font-size: 1.25rem;
         font-weight: bold;
         border: 2px solid #f39c12;
         background-color: #f39c12;
@@ -617,9 +619,9 @@
     }
 
     .check-btn {
-        flex: 1.5;
+        flex: 1.4;
         height: 62px;
-        font-size: 1.7rem;
+        font-size: 1.55rem;
         cursor: pointer;
         border: 2px solid #00bfff;
         background-color: #00bfff;
@@ -655,7 +657,7 @@
     .floating-calc {
         position: absolute;
         top: 130px;
-        left: 615px;
+        left: 650px;
         width: 310px;
         background-color: #2c3e50;
         border-radius: 16px;
@@ -725,6 +727,9 @@
         color: #7f8c8d;
         min-height: 20px;
         font-weight: bold;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .calc-main-val {
         font-size: 2.15rem;
@@ -819,7 +824,6 @@
                 </div>
 
                 <div id="status-bar" class="status-bar"></div>
-                <h1 id="question-title" class="question-title">・ <ruby>計算機<rt>けいさんき</rt></ruby>もつかって、いろいろな<ruby>販売<rt>はんばい</rt></ruby>の<ruby>計算<rt>けいさん</rt></ruby>にチャレンジしましょう！</h1>
 
                 <div id="app"></div>
                 <div id="judge-overlay" class="judge-overlay"></div>
@@ -960,7 +964,7 @@
             return a;
         }
 
-        // === 移動可能な計算機モジュール ===
+        // === 移動可能な計算機モジュール（乗除優先・式全体表示対応） ===
         const FloatingCalc = (function() {
             const el = document.getElementById('floating-calc');
             const header = document.getElementById('calc-header');
@@ -975,21 +979,19 @@
             let onApplyCallback = null;
             let onCloseCallback = null;
 
-            // 式を保持するための状態（乗除優先計算に対応）
+            // 式全体をトークン配列で保持（数値と演算子 '+', '-', '*', '/' が交互に入る）
             let tokens = [];
-            let currentVal = '0';
-            let waitingForNext = false;
+            let currentInput = '0';
             let justEvaluated = false;
-            let lastEvalExpr = '';
+            let lastExprText = '';
 
             const OP_SYMBOLS = { '+': '＋', '-': '－', '*': '×', '/': '÷' };
 
             function resetState() {
                 tokens = [];
-                currentVal = '0';
-                waitingForNext = false;
+                currentInput = '0';
                 justEvaluated = false;
-                lastEvalExpr = '';
+                lastExprText = '';
                 renderScreen();
             }
 
@@ -1002,12 +1004,12 @@
                 }).join(' ');
             }
 
-            // 乗除優先（×・÷を＋・－より先に計算）でトークン配列を評価
+            // 乗除優先（第1パスで * /、第2パスで + -）でトークン配列を評価
             function evaluateTokens(tokenList) {
                 if (tokenList.length === 0) return 0;
                 const list = [...tokenList];
 
-                // 1. まず × と ÷ を左から順に計算
+                // 第1パス：× と ÷ を左から順に計算
                 let i = 1;
                 while (i < list.length) {
                     const op = list[i];
@@ -1026,7 +1028,7 @@
                     }
                 }
 
-                // 2. 次に ＋ と － を左から順に計算
+                // 第2パス：＋ と － を左から順に計算
                 let result = list[0];
                 for (let j = 1; j < list.length; j += 2) {
                     const op = list[j];
@@ -1038,19 +1040,25 @@
             }
 
             function renderScreen() {
-                const num = Number(currentVal);
-                mainValEl.textContent = isNaN(num) ? '0' : num.toLocaleString('ja-JP');
+                let displayNum = 0;
+                if (currentInput !== '') {
+                    displayNum = Number(currentInput);
+                } else if (tokens.length >= 2) {
+                    displayNum = Number(tokens[tokens.length - 2]);
+                }
+                mainValEl.textContent = isNaN(displayNum) ? '0' : displayNum.toLocaleString('ja-JP');
 
                 if (justEvaluated) {
-                    exprEl.textContent = lastEvalExpr;
+                    exprEl.textContent = lastExprText;
                 } else if (tokens.length > 0) {
-                    const displayList = waitingForNext ? tokens : [...tokens, num];
+                    const displayList = (currentInput !== '') ? [...tokens, Number(currentInput)] : tokens;
                     exprEl.textContent = formatTokenList(displayList);
                 } else {
                     exprEl.textContent = '';
                 }
 
-                const lastOp = (waitingForNext && tokens.length > 0) ? tokens[tokens.length - 1] : null;
+                const isWaitingForNext = (currentInput === '' && tokens.length > 0);
+                const lastOp = isWaitingForNext ? tokens[tokens.length - 1] : null;
                 grid.querySelectorAll('.c-op').forEach(btn => {
                     btn.classList.toggle('active-op', btn.dataset.op === lastOp);
                 });
@@ -1058,21 +1066,18 @@
 
             function inputNum(str) {
                 if (justEvaluated) {
-                    // ＝の直後に数字を押したら新しい計算を開始
                     tokens = [];
                     justEvaluated = false;
-                    lastEvalExpr = '';
-                    waitingForNext = false;
-                    currentVal = (str === '00') ? '0' : str;
-                } else if (waitingForNext) {
-                    currentVal = (str === '00') ? '0' : str;
-                    waitingForNext = false;
+                    lastExprText = '';
+                    currentInput = (str === '00') ? '0' : str;
+                } else if (currentInput === '') {
+                    currentInput = (str === '00') ? '0' : str;
                 } else {
-                    if (currentVal.length >= 7) return;
-                    if (currentVal === '0') {
-                        currentVal = (str === '00') ? '0' : str;
+                    if (currentInput.length >= 7) return;
+                    if (currentInput === '0') {
+                        currentInput = (str === '00') ? '0' : str;
                     } else {
-                        currentVal += str;
+                        currentInput += str;
                     }
                 }
                 ClickSound.play(true);
@@ -1081,17 +1086,15 @@
 
             function inputOp(op) {
                 if (justEvaluated) {
-                    // ＝の結果を引き継いで次の計算へ
-                    tokens = [Number(currentVal), op];
+                    tokens = [Number(currentInput), op];
+                    currentInput = '';
                     justEvaluated = false;
-                    lastEvalExpr = '';
-                    waitingForNext = true;
-                } else if (waitingForNext && tokens.length > 0) {
-                    // 演算子を押した直後に別の演算子を押した場合は末尾を差し替え
+                    lastExprText = '';
+                } else if (currentInput === '' && tokens.length > 0) {
                     tokens[tokens.length - 1] = op;
                 } else {
-                    tokens.push(Number(currentVal), op);
-                    waitingForNext = true;
+                    tokens.push(Number(currentInput || '0'), op);
+                    currentInput = '';
                 }
                 ClickSound.play(false);
                 renderScreen();
@@ -1100,14 +1103,15 @@
             function doEquals() {
                 if (justEvaluated || tokens.length === 0) return;
 
-                const evalList = waitingForNext ? tokens.slice(0, -1) : [...tokens, Number(currentVal)];
+                const evalList = (currentInput === '')
+                    ? tokens.slice(0, -1)
+                    : [...tokens, Number(currentInput)];
                 if (evalList.length === 0) return;
 
                 const res = evaluateTokens(evalList);
-                lastEvalExpr = `${formatTokenList(evalList)} ＝`;
-                currentVal = String(res);
+                lastExprText = `${formatTokenList(evalList)} ＝`;
+                currentInput = String(res);
                 tokens = [];
-                waitingForNext = false;
                 justEvaluated = true;
                 renderScreen();
             }
@@ -1126,31 +1130,29 @@
                     ClickSound.play(false);
                     if (justEvaluated) {
                         resetState();
-                    } else if (waitingForNext && tokens.length >= 2) {
-                        // 数字入力前の状態なら直前の演算子を取り消す
+                    } else if (currentInput !== '') {
+                        if (currentInput.length <= 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) {
+                            currentInput = (tokens.length === 0) ? '0' : '';
+                        } else {
+                            currentInput = currentInput.slice(0, -1);
+                        }
+                        renderScreen();
+                    } else if (tokens.length >= 2) {
                         tokens.pop();
                         const prevNum = tokens.pop();
-                        currentVal = prevNum !== undefined ? String(prevNum) : '0';
-                        waitingForNext = false;
-                        renderScreen();
-                    } else {
-                        if (currentVal.length <= 1 || (currentVal.length === 2 && currentVal.startsWith('-'))) {
-                            currentVal = '0';
-                        } else {
-                            currentVal = currentVal.slice(0, -1);
-                        }
+                        currentInput = (prevNum !== undefined) ? String(prevNum) : '0';
                         renderScreen();
                     }
                 } else if (btn.dataset.c === '=') {
                     ClickSound.play(true);
                     doEquals();
                 } else if (btn.dataset.c === 'APPLY') {
-                    // ＝を押し忘れていても入力中の式を乗除優先で自動計算してから代入
+                    // ＝を押し忘れていても自動で式を評価してから代入
                     if (tokens.length > 0 && !justEvaluated) {
                         doEquals();
                     }
                     ClickSound.play(true);
-                    const finalNum = Math.abs(Math.round(Number(currentVal) || 0));
+                    const finalNum = Math.abs(Math.round(Number(currentInput) || 0));
                     if (typeof onApplyCallback === 'function') {
                         onApplyCallback(finalNum);
                     }
@@ -1215,7 +1217,7 @@
                     onCloseCallback = opts.onClose || null;
 
                     if (opts.preferredSide === 'right') {
-                        el.style.left = '620px';
+                        el.style.left = '650px';
                         el.style.top = '135px';
                     } else if (opts.preferredSide === 'left') {
                         el.style.left = '90px';
@@ -1487,7 +1489,6 @@
 
             if (currentIndex >= problems.length) {
                 document.getElementById('status-bar').style.display = 'none';
-                document.getElementById('question-title').style.display = 'none';
 
                 const clearMsg = document.createElement('div');
                 clearMsg.className = 'clear-message';
@@ -1511,7 +1512,6 @@
             }
 
             document.getElementById('status-bar').style.display = 'block';
-            document.getElementById('question-title').style.display = 'block';
             document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
 
             const prob = problems[currentIndex];
@@ -1560,14 +1560,14 @@
                             <div id="card-sales" class="money-card card-sales ${prob.targetField === 'sales' ? 'is-target' : ''} clickable-card">
                                 <div class="card-label">${salesLabelHtml}</div>
                                 <div id="card-sales-val" class="card-value ${salesCalcClass}">${salesText}</div>
-                                ${prob.salesSub ? `<div class="card-sub">${prob.salesSub}</div>` : ''}
+                                ${prob.salesSub ? `<div class="card-sub hidden-sub">${prob.salesSub}</div>` : ''}
                                 <div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>
                             </div>
                             <div class="op-symbol">－</div>
                             <div id="card-cost" class="money-card card-cost ${prob.targetField === 'cost' ? 'is-target' : ''} clickable-card">
                                 <div class="card-label">${costLabelHtml}</div>
                                 <div id="card-cost-val" class="card-value ${costCalcClass}">${costText}</div>
-                                ${prob.costSub ? `<div class="card-sub">${prob.costSub}</div>` : ''}
+                                ${prob.costSub ? `<div class="card-sub hidden-sub">${prob.costSub}</div>` : ''}
                                 <div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>
                             </div>
                             <div class="op-symbol">＝</div>
@@ -1578,7 +1578,7 @@
                             </div>
                         </div>
 
-                        ${prob.pricingHelperHtml ? `<div class="pricing-helper-box">${prob.pricingHelperHtml}</div>` : ''}
+                        ${prob.pricingHelperHtml ? `<div class="pricing-helper-box hidden-sub">${prob.pricingHelperHtml}</div>` : ''}
 
                         <div id="hint-box" class="hint-box hidden-hint">
                             <span>わからないときは「ヒント」や「けいさん」を<ruby>押<rt>お</rt></ruby>してみよう</span>
@@ -1777,6 +1777,7 @@
                     hintShown = true;
                     hintBoxEl.classList.remove('hidden-hint');
                     hintBoxEl.innerHTML = `<span>${prob.hintHtml}</span>`;
+                    container.querySelectorAll('.hidden-sub').forEach(el => el.classList.remove('hidden-sub'));
                 }
                 AppAudio.speak(prob.hintSpeech);
             });
@@ -1858,7 +1859,7 @@
 
             checkBtn.addEventListener('click', checkAnswer);
 
-            // キーボード入力にも対応（計算機が開いている間は誤入力を防止）
+            // キーボード入力にも対応（計算機が開いている間はEscapeで閉じるのみ）
             currentKeyHandler = function(e) {
                 if (FloatingCalc.isOpen()) {
                     if (e.key === 'Escape') FloatingCalc.close();
