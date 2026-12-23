@@ -203,9 +203,9 @@
         align-items: stretch;
         justify-content: space-between;
         width: 100%;
-        gap: 20px;
+        gap: 16px;
         background-color: #f9f9f9;
-        padding: 16px 20px;
+        padding: 16px 18px;
         border-radius: 12px;
         border: 2px solid #eee;
         box-sizing: border-box;
@@ -214,8 +214,8 @@
 
     /* 左側：問題カード・関係図エリア */
     .visual-area {
-        width: 530px;
-        height: 445px;
+        flex: 1;
+        height: 500px;
         background-color: #ffffff;
         border: 2px solid #dfe6e9;
         border-radius: 12px;
@@ -224,7 +224,6 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        flex-shrink: 0;
     }
 
     .category-badge {
@@ -247,8 +246,8 @@
         background-color: #f4f9fd;
         border-left: 6px solid #3498db;
         border-radius: 8px;
-        padding: 12px 16px;
-        font-size: 1.32rem;
+        padding: 16px 18px;
+        font-size: 1.52rem;
         font-weight: bold;
         line-height: 1.75;
         color: #2c3e50;
@@ -270,7 +269,7 @@
         text-align: center;
         border: 3px solid #ccc;
         background-color: #fff;
-        min-height: 108px;
+        min-height: 120px;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -343,10 +342,21 @@
         border-radius: 6px;
         padding: 2px 4px;
     }
+    .card-sub.hint-hidden {
+        display: none;
+    }
     .card-value {
-        font-size: 1.48rem;
+        font-size: 1.55rem;
         font-weight: bold;
         color: #2c3e50;
+    }
+    .card-value.memo-filled {
+        color: #1b4f72;
+        font-size: 1.55rem;
+    }
+    .money-card.is-target .card-value {
+        color: #e74c3c;
+        font-size: 1.75rem;
     }
     .card-value.memo-filled {
         color: #1b4f72;
@@ -403,7 +413,9 @@
 
     /* 右側：入力＆テンキーパネル */
     .control-panel {
-        flex: 1;
+        width: 315px;
+        flex: none;
+        flex-shrink: 0;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -421,7 +433,7 @@
         background-color: #ffffff;
         border: 3px solid #3498db;
         border-radius: 12px;
-        padding: 8px 14px;
+        padding: 6px 10px;
         display: flex;
         align-items: baseline;
         justify-content: flex-end;
@@ -440,7 +452,7 @@
         margin-right: auto;
     }
     .answer-value {
-        font-size: 2.35rem;
+        font-size: 2.05rem;
         font-weight: bold;
         color: #2c3e50;
         letter-spacing: 1px;
@@ -449,19 +461,19 @@
         color: #bdc3c7;
     }
     .answer-unit {
-        font-size: 1.45rem;
+        font-size: 1.3rem;
         font-weight: bold;
         color: #2c3e50;
     }
 
     /* 電卓起動ボタン */
     .open-calc-btn {
-        width: 86px;
+        width: 72px;
         background-color: #34495e;
         color: #ffffff;
         border: none;
         border-radius: 12px;
-        font-size: 0.82rem;
+        font-size: 0.76rem;
         font-weight: bold;
         cursor: pointer;
         box-shadow: 0 4px 0 #1f2d3a;
@@ -752,7 +764,6 @@
                 </div>
 
                 <div id="status-bar" class="status-bar"></div>
-                <h1 id="question-title" class="question-title">・ <ruby>問題<rt>もんだい</rt></ruby>を<ruby>読<rt>よ</rt></ruby>んで、<ruby>金額<rt>きんがく</rt></ruby>を<ruby>計算<rt>けいさん</rt></ruby>しましょう！</h1>
 
                 <div id="app"></div>
                 <div id="judge-overlay" class="judge-overlay"></div>
@@ -1341,7 +1352,6 @@
 
             if (currentIndex >= problems.length) {
                 document.getElementById('status-bar').style.display = 'none';
-                document.getElementById('question-title').style.display = 'none';
 
                 const clearMsg = document.createElement('div');
                 clearMsg.className = 'clear-message';
@@ -1365,7 +1375,6 @@
             }
 
             document.getElementById('status-bar').style.display = 'block';
-            document.getElementById('question-title').style.display = 'block';
             document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
 
             const prob = problems[currentIndex];
@@ -1402,14 +1411,14 @@
                             <div id="card-sales" class="money-card card-sales ${prob.targetField === 'sales' ? 'is-target' : ''} ${isSalesUnused ? 'is-unused' : 'clickable-card'}">
                                 <div class="card-label"><ruby>売上<rt>うりあげ</rt></ruby></div>
                                 <div id="card-sales-val" class="card-value">${salesDisplay}</div>
-                                ${prob.salesSub && !isSalesUnused ? `<div class="card-sub">${prob.salesSub}</div>` : ''}
+                                ${prob.salesSub && !isSalesUnused ? `<div class="card-sub hint-hidden">${prob.salesSub}</div>` : ''}
                                 ${!isSalesUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
                             </div>
                             <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">－</div>
                             <div id="card-cost" class="money-card card-cost ${prob.targetField === 'cost' ? 'is-target' : ''} ${isCostUnused ? 'is-unused' : 'clickable-card'}">
                                 <div class="card-label"><ruby>仕入<rt>しい</rt></ruby>れ</div>
                                 <div id="card-cost-val" class="card-value">${costDisplay}</div>
-                                ${prob.costSub && !isCostUnused ? `<div class="card-sub">${prob.costSub}</div>` : ''}
+                                ${prob.costSub && !isCostUnused ? `<div class="card-sub hint-hidden">${prob.costSub}</div>` : ''}
                                 ${!isCostUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
                             </div>
                             <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">＝</div>
@@ -1601,6 +1610,7 @@
                     hintShown = true;
                     hintBoxEl.classList.remove('hidden-hint');
                     hintBoxEl.innerHTML = `<span>${prob.hintHtml}</span>`;
+                    container.querySelectorAll('.hint-hidden').forEach(el => el.classList.remove('hint-hidden'));
                 }
                 AppAudio.speak(prob.hintSpeech);
             });

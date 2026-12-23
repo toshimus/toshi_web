@@ -84,16 +84,10 @@
     }
     .status-bar {
         text-align: center;
-        font-size: 1.2rem;
+        font-size: 1.25rem;
         font-weight: bold;
         color: #555;
-        margin-bottom: 2px;
-    }
-    .question-title {
-        font-size: 1.42rem;
-        margin: 2px 0 8px 0;
-        color: #2c3e50;
-        line-height: 1.6;
+        margin-bottom: 6px;
     }
     .judge-overlay {
         position: fixed;
@@ -209,19 +203,19 @@
         align-items: stretch;
         justify-content: space-between;
         width: 100%;
-        gap: 20px;
+        gap: 16px;
         background-color: #f9f9f9;
-        padding: 16px 20px;
+        padding: 16px 18px;
         border-radius: 12px;
         border: 2px solid #eee;
         box-sizing: border-box;
         margin: 4px 0 8px 0;
     }
 
-    /* 左側：問題カード・関係図エリア */
+    /* 左側：問題カード・関係図エリア（拡大） */
     .visual-area {
-        width: 530px;
-        height: 445px;
+        width: 615px;
+        height: 505px;
         background-color: #ffffff;
         border: 2px solid #dfe6e9;
         border-radius: 12px;
@@ -238,11 +232,11 @@
         align-self: flex-start;
         padding: 4px 14px;
         border-radius: 20px;
-        font-size: 0.95rem;
+        font-size: 0.98rem;
         font-weight: bold;
         color: #fff;
         background-color: #3498db;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
     }
     .category-badge.cat-sales { background-color: #27ae60; }
     .category-badge.cat-cost { background-color: #2980b9; }
@@ -253,10 +247,10 @@
         background-color: #f4f9fd;
         border-left: 6px solid #3498db;
         border-radius: 8px;
-        padding: 12px 16px;
-        font-size: 1.28rem;
+        padding: 15px 18px;
+        font-size: 1.42rem;
         font-weight: bold;
-        line-height: 1.7;
+        line-height: 1.75;
         color: #2c3e50;
     }
 
@@ -265,18 +259,18 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        margin: 6px 0;
+        gap: 10px;
+        margin: 8px 0;
     }
 
     .money-card {
         flex: 1;
         border-radius: 12px;
-        padding: 10px 6px;
+        padding: 12px 8px;
         text-align: center;
         border: 3px solid #ccc;
         background-color: #fff;
-        min-height: 108px;
+        min-height: 126px;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -319,13 +313,13 @@
     }
 
     .tap-calc-tag {
-        font-size: 0.74rem;
+        font-size: 0.78rem;
         font-weight: bold;
         color: #fff;
         background-color: #7f8c8d;
         border-radius: 10px;
-        padding: 2px 8px;
-        margin: 5px auto 0 auto;
+        padding: 3px 9px;
+        margin: 6px auto 0 auto;
         display: inline-flex;
         align-items: center;
         gap: 3px;
@@ -335,40 +329,44 @@
     .money-card.is-target .tap-calc-tag { background-color: #e74c3c; }
 
     .card-label {
-        font-size: 0.95rem;
+        font-size: 1.02rem;
         font-weight: bold;
         color: #555;
-        margin-bottom: 2px;
+        margin-bottom: 3px;
     }
     .card-value {
-        font-size: 1.48rem;
+        font-size: 1.62rem;
         font-weight: bold;
         color: #2c3e50;
     }
     .card-value.calc-needed {
         color: #7f8c8d;
-        font-size: 1.3rem;
+        font-size: 1.45rem;
     }
     .card-value.memo-filled {
         color: #1b4f72;
-        font-size: 1.5rem;
+        font-size: 1.62rem;
     }
     .money-card.is-target .card-value {
         color: #e74c3c;
-        font-size: 1.65rem;
+        font-size: 1.8rem;
     }
     .card-sub {
-        font-size: 0.85rem;
+        font-size: 0.88rem;
         font-weight: bold;
         color: #555;
-        margin-top: 4px;
-        background: rgba(255,255,255,0.75);
+        margin-top: 5px;
+        background: rgba(255,255,255,0.8);
         border-radius: 6px;
-        padding: 2px 4px;
+        padding: 2px 5px;
+    }
+    /* ヒント押下前非表示用 */
+    .hidden-sub {
+        display: none;
     }
 
     .op-symbol {
-        font-size: 1.8rem;
+        font-size: 1.9rem;
         font-weight: bold;
         color: #7f8c8d;
     }
@@ -395,11 +393,11 @@
         border: 2px solid #ffe082;
         border-radius: 10px;
         padding: 10px 14px;
-        font-size: 1.05rem;
+        font-size: 1.08rem;
         font-weight: bold;
         color: #795548;
         line-height: 1.65;
-        min-height: 60px;
+        min-height: 62px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -411,9 +409,10 @@
         color: #95a5a6;
     }
 
-    /* 右側：入力＆テンキーパネル */
+    /* 右側：入力＆テンキーパネル（コンパクト化） */
     .control-panel {
         flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -422,20 +421,21 @@
 
     .answer-row {
         display: flex;
-        gap: 8px;
+        gap: 6px;
         align-items: stretch;
     }
 
     .answer-display-box {
         flex: 1;
+        min-width: 0;
         background-color: #ffffff;
         border: 3px solid #3498db;
         border-radius: 12px;
-        padding: 8px 14px;
+        padding: 8px 10px;
         display: flex;
         align-items: baseline;
         justify-content: flex-end;
-        gap: 6px;
+        gap: 4px;
         min-height: 62px;
         box-sizing: border-box;
         cursor: pointer;
@@ -444,34 +444,36 @@
         background-color: #f7fbff;
     }
     .answer-prefix {
-        font-size: 1.05rem;
+        font-size: 0.95rem;
         font-weight: bold;
         color: #7f8c8d;
         margin-right: auto;
+        white-space: nowrap;
     }
     .answer-value {
-        font-size: 2.35rem;
+        font-size: 2.05rem;
         font-weight: bold;
         color: #2c3e50;
-        letter-spacing: 1px;
+        letter-spacing: 0.5px;
     }
     .answer-value.placeholder {
         color: #bdc3c7;
     }
     .answer-unit {
-        font-size: 1.45rem;
+        font-size: 1.25rem;
         font-weight: bold;
         color: #2c3e50;
     }
 
-    /* 電卓起動ボタン */
+    /* 電卓起動ボタン（幅64pxにコンパクト化） */
     .open-calc-btn {
-        width: 86px;
+        width: 64px;
+        flex-shrink: 0;
         background-color: #34495e;
         color: #ffffff;
         border: none;
         border-radius: 12px;
-        font-size: 0.82rem;
+        font-size: 0.72rem;
         font-weight: bold;
         cursor: pointer;
         box-shadow: 0 4px 0 #1f2d3a;
@@ -479,15 +481,15 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        line-height: 1.2;
-        padding: 4px;
+        line-height: 1.15;
+        padding: 4px 2px;
         gap: 3px;
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
     }
     .open-calc-btn .calc-svg {
-        width: 22px;
-        height: 22px;
+        width: 18px;
+        height: 18px;
     }
     .open-calc-btn:active {
         transform: translateY(3px);
@@ -502,8 +504,8 @@
     }
 
     .num-btn {
-        height: 58px;
-        font-size: 1.75rem;
+        height: 64px;
+        font-size: 1.7rem;
         font-weight: bold;
         background-color: #ffffff;
         color: #2c3e50;
@@ -520,7 +522,7 @@
     }
     .num-btn.func-btn {
         background-color: #ecf0f1;
-        font-size: 1.2rem;
+        font-size: 1.08rem;
         color: #555;
     }
     .num-btn.clear-btn {
@@ -528,20 +530,20 @@
         border-color: #e6b0aa;
         color: #c0392b;
         box-shadow: 0 4px 0 #e6b0aa;
-        font-size: 1.2rem;
+        font-size: 1.08rem;
     }
 
     /* 操作ボタン行（ヒント・できた！） */
     .action-row {
         display: flex;
-        gap: 10px;
+        gap: 8px;
         width: 100%;
     }
 
     .hint-btn {
         flex: 1;
-        height: 62px;
-        font-size: 1.35rem;
+        height: 64px;
+        font-size: 1.25rem;
         font-weight: bold;
         border: 2px solid #f39c12;
         background-color: #f39c12;
@@ -558,9 +560,9 @@
     }
 
     .check-btn {
-        flex: 1.5;
-        height: 62px;
-        font-size: 1.7rem;
+        flex: 1.4;
+        height: 64px;
+        font-size: 1.55rem;
         cursor: pointer;
         border: 2px solid #00bfff;
         background-color: #00bfff;
@@ -588,8 +590,8 @@
         font-size: 1rem;
         font-weight: bold;
         text-align: center;
-        margin-top: 2px;
-        line-height: 1.6;
+        margin-top: 4px;
+        line-height: 1.5;
     }
 
     /* === 移動可能なフローティング計算機 === */
@@ -763,7 +765,6 @@
                 </div>
 
                 <div id="status-bar" class="status-bar"></div>
-                <h1 id="question-title" class="question-title">・ 1<ruby>個<rt>こ</rt></ruby>の<ruby>値段<rt>ねだん</rt></ruby>と<ruby>個数<rt>こすう</rt></ruby>から、<ruby>合計<rt>ごうけい</rt></ruby>を<ruby>計算<rt>けいさん</rt></ruby>しましょう！</h1>
 
                 <div id="app"></div>
                 <div id="judge-overlay" class="judge-overlay"></div>
@@ -1165,7 +1166,7 @@
 
                     // 左側のカードを押したときは右寄りに、右側のボタンを押したときは左寄りに初期配置
                     if (opts.preferredSide === 'right') {
-                        el.style.left = '620px';
+                        el.style.left = '650px';
                         el.style.top = '135px';
                     } else if (opts.preferredSide === 'left') {
                         el.style.left = '90px';
@@ -1348,7 +1349,6 @@
 
             if (currentIndex >= problems.length) {
                 document.getElementById('status-bar').style.display = 'none';
-                document.getElementById('question-title').style.display = 'none';
 
                 const clearMsg = document.createElement('div');
                 clearMsg.className = 'clear-message';
@@ -1372,7 +1372,6 @@
             }
 
             document.getElementById('status-bar').style.display = 'block';
-            document.getElementById('question-title').style.display = 'block';
             document.getElementById('status-bar').innerHTML = `<ruby>第<rt>だい</rt></ruby> ${currentIndex + 1} <ruby>問<rt>もん</rt></ruby> / <ruby>全<rt>ぜん</rt></ruby> 10 <ruby>問<rt>もん</rt></ruby>`;
 
             const prob = problems[currentIndex];
@@ -1419,14 +1418,14 @@
                             <div id="card-sales" class="money-card card-sales ${prob.targetField === 'sales' ? 'is-target' : ''} ${isSalesUnused ? 'is-unused' : 'clickable-card'}">
                                 <div class="card-label"><ruby>売上<rt>うりあげ</rt></ruby></div>
                                 <div id="card-sales-val" class="card-value ${salesCalcClass}">${salesText}</div>
-                                ${prob.salesSub ? `<div class="card-sub">${prob.salesSub}</div>` : ''}
+                                ${prob.salesSub ? `<div class="card-sub hidden-sub">${prob.salesSub}</div>` : ''}
                                 ${!isSalesUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
                             </div>
                             <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">－</div>
                             <div id="card-cost" class="money-card card-cost ${prob.targetField === 'cost' ? 'is-target' : ''} ${isCostUnused ? 'is-unused' : 'clickable-card'}">
                                 <div class="card-label"><ruby>仕入<rt>しい</rt></ruby>れ</div>
                                 <div id="card-cost-val" class="card-value ${costCalcClass}">${costText}</div>
-                                ${prob.costSub ? `<div class="card-sub">${prob.costSub}</div>` : ''}
+                                ${prob.costSub ? `<div class="card-sub hidden-sub">${prob.costSub}</div>` : ''}
                                 ${!isCostUnused ? `<div class="tap-calc-tag">${CALC_ICON_SVG}<span>けいさん</span></div>` : ''}
                             </div>
                             <div class="op-symbol ${isOpUnused ? 'is-unused' : ''}">＝</div>
@@ -1621,6 +1620,7 @@
                     hintShown = true;
                     hintBoxEl.classList.remove('hidden-hint');
                     hintBoxEl.innerHTML = `<span>${prob.hintHtml}</span>`;
+                    container.querySelectorAll('.hidden-sub').forEach(el => el.classList.remove('hidden-sub'));
                 }
                 AppAudio.speak(prob.hintSpeech);
             });
