@@ -5,6 +5,135 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>601: かず</title>
   <link rel="stylesheet" href="style-tegaki.css">
+  <style>
+    /* 画像・絵文字クリック数え上げ用スタイル */
+    .countable-item {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 18px 6px 6px 6px;
+      transition: transform 0.15s ease;
+      vertical-align: middle;
+    }
+    .countable-item:active {
+      transform: scale(0.92);
+    }
+    .countable-item.counted {
+      filter: drop-shadow(0 0 4px rgba(243, 156, 18, 0.7));
+    }
+
+    /* 画像の上に表示する数字バッジ */
+    .count-badge {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      border-radius: 15px;
+      background-color: #ff6b35;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 1.15rem;
+      font-weight: bold;
+      line-height: 26px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 10;
+      transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      box-sizing: border-box;
+    }
+    .countable-item.counted .count-badge {
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* 左下ボタングループ */
+    .left-bottom-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      flex-wrap: wrap;
+    }
+    .btn-reset-count {
+      background-color: #f39c12;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #d68910;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-reset-count:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #d68910;
+    }
+
+    .btn-hint-trace {
+      background-color: #3498db;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #2980b9;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-hint-trace:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #2980b9;
+    }
+    .btn-hint-trace.active {
+      background-color: #2ecc71;
+      box-shadow: 0 4px 0 #27ae60;
+    }
+
+    /* 解答枠内のなぞり書きヒントオーバーレイ */
+    .canvas-container {
+      position: relative;
+    }
+    .trace-hint-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 5;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-weight: bold;
+      color: rgba(148, 163, 184, 0.38);
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .trace-hint-overlay.show {
+      opacity: 1;
+    }
+    .trace-hint-overlay.digits-1 {
+      font-size: 340px;
+    }
+    .trace-hint-overlay.digits-2 {
+      font-size: 250px;
+      letter-spacing: -0.05em;
+    }
+  </style>
 </head>
 <body>
 <div class="container">
@@ -18,11 +147,16 @@
         <span id="question-num">だい 1 / 5 もん</span>
       </div>
       <div id="question-text" class="question-box"></div>
-      <button class="btn btn-secondary" style="align-self: flex-start;" onclick="location.href='index.html'">🏠 もどる</button>
+      <div class="left-bottom-actions">
+        <button class="btn btn-secondary" onclick="location.href='index.html'">🏠 もどる</button>
+        <button id="reset-count-btn" class="btn-reset-count" type="button">🔄 かぞえなおす</button>
+        <button id="hint-trace-btn" class="btn-hint-trace" type="button">💡 ヒント</button>
+      </div>
     </div>
     <div class="right-col">
       <div class="canvas-container">
         <canvas id="quiz-canvas" width="400" height="400"></canvas>
+        <div id="trace-hint-overlay" class="trace-hint-overlay" aria-hidden="true"></div>
         <div class="canvas-tools"><button class="btn-clear" onclick="clearCanvas(quizCtx, quizCanvas)">けす</button></div>
       </div>
       <button class="btn btn-action btn-done" onclick="checkAnswer()">できた！</button>
@@ -62,5 +196,221 @@
 <!-- 起動モードを「kazu」に指定して共通JSを読み込む -->
 <script>window.APP_MODE = 'kazu';</script>
 <script src="tegaki.js"></script>
+
+<!-- 画像・絵文字クリックで数える機能 ＋ なぞり書きヒント機能 -->
+<script>
+(function() {
+  const NUM_YOMI = [
+    'ぜろ', 'いち', 'に', 'さん', 'よん', 'ご',
+    'ろく', 'なな', 'はち', 'きゅう', 'じゅう',
+    'じゅういち', 'じゅうに', 'じゅうさん', 'じゅうよん', 'じゅうご',
+    'じゅうろく', 'じゅうなな', 'じゅうはち', 'じゅうきゅう', 'にじゅう'
+  ];
+
+  let audioCtx = null;
+  function playTapSound(high) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(high ? 960 : 620, now);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.052);
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const uttr = new SpeechSynthesisUtterance(text);
+    uttr.lang = 'ja-JP';
+    uttr.rate = 1.15;
+    window.speechSynthesis.speak(uttr);
+  }
+
+  function speakCount(num) {
+    speakText(NUM_YOMI[num] || String(num));
+  }
+
+  function isEmojiGrapheme(str) {
+    return /\p{Extended_Pictographic}/u.test(str);
+  }
+
+  function splitGraphemes(text) {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      const seg = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+      return Array.from(seg.segment(text), s => s.segment);
+    }
+    return Array.from(text);
+  }
+
+  const questionBox = document.getElementById('question-text');
+  const resetBtn = document.getElementById('reset-count-btn');
+  const hintTraceBtn = document.getElementById('hint-trace-btn');
+  const traceHintOverlay = document.getElementById('trace-hint-overlay');
+  let isEnhancing = false;
+
+  function hideTraceHint() {
+    if (traceHintOverlay) {
+      traceHintOverlay.classList.remove('show', 'digits-1', 'digits-2');
+      traceHintOverlay.textContent = '';
+    }
+    if (hintTraceBtn) {
+      hintTraceBtn.classList.remove('active');
+    }
+  }
+
+  function getCurrentAnswerCount() {
+    if (!questionBox) return 0;
+    return questionBox.querySelectorAll('.countable-item').length;
+  }
+
+  function attachCountHandler(wrapper) {
+    if (wrapper.dataset.countBound === 'true') return;
+    wrapper.dataset.countBound = 'true';
+
+    let badge = wrapper.querySelector('.count-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'count-badge';
+      wrapper.appendChild(badge);
+    }
+
+    wrapper.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (wrapper.classList.contains('counted')) {
+        const existing = Number(wrapper.dataset.countedNum);
+        if (existing) {
+          playTapSound(true);
+          speakCount(existing);
+        }
+        return;
+      }
+      const alreadyCounted = questionBox.querySelectorAll('.countable-item.counted').length;
+      const nextNum = alreadyCounted + 1;
+      wrapper.classList.add('counted');
+      wrapper.dataset.countedNum = String(nextNum);
+      badge.textContent = String(nextNum);
+      playTapSound(true);
+      speakCount(nextNum);
+    });
+  }
+
+  function enhanceQuestionItems() {
+    if (!questionBox || isEnhancing) return;
+    isEnhancing = true;
+
+    try {
+      // 1. <img> と <svg> をラップ
+      const mediaNodes = Array.from(questionBox.querySelectorAll('img, svg'));
+      mediaNodes.forEach(node => {
+        if (node.closest('.countable-item')) return;
+        const wrapper = document.createElement('span');
+        wrapper.className = 'countable-item';
+        node.parentNode.insertBefore(wrapper, node);
+        wrapper.appendChild(node);
+        attachCountHandler(wrapper);
+      });
+
+      // 2. テキストノード内の絵文字（🍎など）を1つずつラップ
+      const walker = document.createTreeWalker(questionBox, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (n.parentElement && n.parentElement.closest('.countable-item, .count-badge')) continue;
+        if (isEmojiGrapheme(n.nodeValue || '')) {
+          textNodes.push(n);
+        }
+      }
+
+      textNodes.forEach(textNode => {
+        const graphemes = splitGraphemes(textNode.nodeValue || '');
+        const frag = document.createDocumentFragment();
+        let buffer = '';
+
+        const flushBuffer = () => {
+          if (buffer) {
+            frag.appendChild(document.createTextNode(buffer));
+            buffer = '';
+          }
+        };
+
+        graphemes.forEach(g => {
+          if (isEmojiGrapheme(g)) {
+            flushBuffer();
+            const wrapper = document.createElement('span');
+            wrapper.className = 'countable-item';
+            wrapper.textContent = g;
+            attachCountHandler(wrapper);
+            frag.appendChild(wrapper);
+          } else {
+            buffer += g;
+          }
+        });
+        flushBuffer();
+        textNode.parentNode.replaceChild(frag, textNode);
+      });
+    } finally {
+      isEnhancing = false;
+    }
+  }
+
+  // かぞえなおすボタン
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      questionBox.querySelectorAll('.countable-item.counted').forEach(item => {
+        item.classList.remove('counted');
+        delete item.dataset.countedNum;
+        const badge = item.querySelector('.count-badge');
+        if (badge) badge.textContent = '';
+      });
+      playTapSound(false);
+    });
+  }
+
+  // ヒントボタン（解答枠に薄い数字を表示してなぞれるようにする）
+  if (hintTraceBtn && traceHintOverlay) {
+    hintTraceBtn.addEventListener('click', () => {
+      const isShown = traceHintOverlay.classList.contains('show');
+      if (isShown) {
+        hideTraceHint();
+        playTapSound(false);
+        return;
+      }
+
+      const ansNum = getCurrentAnswerCount();
+      if (ansNum <= 0) return;
+
+      const ansStr = String(ansNum);
+      traceHintOverlay.textContent = ansStr;
+      traceHintOverlay.classList.remove('digits-1', 'digits-2');
+      traceHintOverlay.classList.add(ansStr.length >= 2 ? 'digits-2' : 'digits-1', 'show');
+      hintTraceBtn.classList.add('active');
+      playTapSound(true);
+      speakText('うすい すうじを なぞってみよう');
+    });
+  }
+
+  // 問題が切り替わるたびに自動でセットアップ＆ヒント非表示
+  if (questionBox) {
+    const observer = new MutationObserver(() => {
+      if (!isEnhancing) {
+        hideTraceHint();
+        enhanceQuestionItems();
+      }
+    });
+    observer.observe(questionBox, { childList: true, subtree: true });
+    enhanceQuestionItems();
+  }
+})();
+</script>
 </body>
 </html>
