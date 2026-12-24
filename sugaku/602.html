@@ -183,7 +183,7 @@
       box-shadow: 0 1px 0 #5d6d7e;
     }
 
-    /* 解答枠内のなぞり書きヒントオーバーレイ（ヒント2） */
+    /* 解答枠内のなぞり書きヒントオーバーレイ（SVG手書き風数字） */
     .canvas-container {
       position: relative;
     }
@@ -193,30 +193,38 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      gap: 4px;
       pointer-events: none;
       user-select: none;
       -webkit-user-select: none;
       z-index: 5;
-      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-      font-weight: bold;
-      color: rgba(148, 163, 184, 0.38);
-      line-height: 1;
       opacity: 0;
       transition: opacity 0.2s ease;
     }
     .trace-hint-overlay.show {
       opacity: 1;
     }
-    .trace-hint-overlay.digits-1 {
-      font-size: 340px;
+    .trace-hint-overlay svg {
+      display: block;
     }
-    .trace-hint-overlay.digits-2 {
-      font-size: 250px;
-      letter-spacing: -0.05em;
+    .trace-hint-overlay.digits-1 svg {
+      width: 260px;
+      height: 338px;
     }
-    .trace-hint-overlay.digits-3 {
-      font-size: 180px;
-      letter-spacing: -0.06em;
+    .trace-hint-overlay.digits-2 svg {
+      width: 175px;
+      height: 228px;
+    }
+    .trace-hint-overlay.digits-3 svg {
+      width: 122px;
+      height: 158px;
+    }
+    .trace-digit-path {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.42);
+      stroke-width: 13;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
   </style>
 </head>
@@ -290,7 +298,7 @@
 <script>window.APP_MODE = 'add';</script>
 <script src="tegaki.js"></script>
 
-<!-- ヒント1（具体物カウント）＆ ヒント2（なぞり書き）機能 -->
+<!-- ヒント1（具体物カウント）＆ ヒント2（SVG手書き風なぞり書き）機能 -->
 <script>
 (function() {
   const NUM_YOMI = [
@@ -299,6 +307,37 @@
     'じゅういち', 'じゅうに', 'じゅうさん', 'じゅうよん', 'じゅうご',
     'じゅうろく', 'じゅうなな', 'じゅうはち', 'じゅうきゅう', 'にじゅう'
   ];
+
+  // 全角っぽいバランスの手書きなぞり用SVGパス（viewBox: 0 0 100 130）
+  // ・1：縦棒のみ
+  // ・7：左上に短い縦線あり
+  const TRACE_DIGIT_PATHS = {
+    '0': 'M 50 18 C 24 18, 18 42, 18 65 C 18 88, 24 112, 50 112 C 76 112, 82 88, 82 65 C 82 42, 76 18, 50 18 Z',
+    '1': 'M 50 18 L 50 112',
+    '2': 'M 22 42 C 22 24, 36 18, 52 18 C 68 18, 80 28, 80 42 C 80 58, 60 72, 20 112 L 82 112',
+    '3': 'M 24 32 C 28 22, 38 18, 52 18 C 68 18, 78 26, 78 40 C 78 52, 68 60, 48 62 C 70 64, 80 74, 80 88 C 80 104, 68 112, 50 112 C 36 112, 26 106, 20 96',
+    '4': 'M 62 18 L 18 82 L 84 82 M 62 18 L 62 112',
+    '5': 'M 76 18 L 26 18 L 22 62 C 30 54, 40 52, 52 52 C 70 52, 80 64, 80 82 C 80 100, 68 112, 48 112 C 34 112, 24 106, 18 96',
+    '6': 'M 68 18 C 44 18, 20 44, 20 78 C 20 100, 34 112, 52 112 C 70 112, 80 100, 80 82 C 80 66, 68 56, 52 56 C 36 56, 24 66, 20 78',
+    '7': 'M 20 38 L 20 18 L 82 18 L 44 112',
+    '8': 'M 50 60 C 32 60, 22 50, 22 38 C 22 24, 34 18, 50 18 C 66 18, 78 24, 78 38 C 78 50, 68 60, 50 60 C 30 60, 18 72, 18 88 C 18 104, 32 112, 50 112 C 68 112, 82 104, 82 88 C 82 72, 70 60, 50 60 Z',
+    '9': 'M 80 52 C 76 64, 64 72, 48 72 C 30 72, 18 60, 18 44 C 18 26, 32 18, 48 18 C 66 18, 80 30, 80 52 C 80 86, 58 110, 32 112'
+  };
+
+  function renderTraceDigitsSVG(container, numStr) {
+    container.innerHTML = '';
+    for (const ch of numStr) {
+      const pathData = TRACE_DIGIT_PATHS[ch];
+      if (!pathData) continue;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 100 130');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', pathData);
+      path.setAttribute('class', 'trace-digit-path');
+      svg.appendChild(path);
+      container.appendChild(svg);
+    }
+  }
 
   let audioCtx = null;
   function playTapSound(high) {
@@ -345,7 +384,6 @@
   const resetCountBtn = document.getElementById('reset-count-btn');
   const traceHintOverlay = document.getElementById('trace-hint-overlay');
 
-  // 数式（例: "5 + 3" や "12 ＋ 4"）から左の数と右の数を取得
   function getCurrentOperands() {
     if (!questionBox) return null;
     const normalized = toHalfWidth(questionBox.textContent || '');
@@ -366,7 +404,7 @@
 
   function hideHint2() {
     traceHintOverlay.classList.remove('show', 'digits-1', 'digits-2', 'digits-3');
-    traceHintOverlay.textContent = '';
+    traceHintOverlay.innerHTML = '';
     hint2Btn.classList.remove('active');
   }
 
@@ -455,7 +493,7 @@
     playTapSound(false);
   });
 
-  // ✏️ ヒント2：解答枠に薄い数字を大きく表示してなぞる
+  // ✏️ ヒント2：解答枠にSVGの手書き風数字を大きく表示してなぞる
   hint2Btn.addEventListener('click', () => {
     const isShown = traceHintOverlay.classList.contains('show');
     if (isShown) {
@@ -468,7 +506,7 @@
     if (!ops) return;
 
     const ansStr = String(ops.a + ops.b);
-    traceHintOverlay.textContent = ansStr;
+    renderTraceDigitsSVG(traceHintOverlay, ansStr);
     traceHintOverlay.classList.remove('digits-1', 'digits-2', 'digits-3');
     const digitClass = ansStr.length >= 3 ? 'digits-3' : (ansStr.length === 2 ? 'digits-2' : 'digits-1');
     traceHintOverlay.classList.add(digitClass, 'show');
