@@ -51,13 +51,34 @@
         -webkit-user-select: none;
     }
 
-    .problem-container {
+    /* 2カラムメインレイアウト（左：数式＆マス目、右：計算機テンキー） */
+    .quiz-layout {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 18px;
+        width: 100%;
+        background-color: #f9f9f9;
+        padding: 16px 18px;
+        border-radius: 14px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin-top: 6px;
+    }
+
+    .left-area {
+        width: 615px;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        padding: 16px;
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        width: 100%;
-        max-width: 900px;
-        margin: 0 auto;
         align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
     }
 
     /* 数式エリア */
@@ -65,24 +86,26 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 4.8rem;
+        font-size: 4.2rem;
         font-weight: bold;
-        gap: 20px;
-        margin: 5px 0 15px 0;
-        background-color: #f9f9f9;
-        padding: 10px 40px;
+        gap: 16px;
+        margin: 4px 0 10px 0;
+        background-color: #f4f9fd;
+        padding: 10px 26px;
         border-radius: 16px;
-        border: 2px solid #eee;
+        border: 2px solid #d6eaf8;
+        width: 100%;
+        box-sizing: border-box;
     }
     .clickable-num {
         cursor: pointer;
-        padding: 5px 20px;
+        padding: 4px 18px;
         border-radius: 12px;
         border: 4px dashed transparent;
         transition: all 0.2s;
     }
     .clickable-num:hover {
-        background-color: #f0f0f0;
+        background-color: #eef5fb;
     }
     .clickable-num.num-left {
         border-color: #ffb3ba;
@@ -98,35 +121,35 @@
         background-color: #fff;
     }
 
-    /* ドロップゾーン（解答の□） */
+    /* 解答表示枠（□） */
     .drop-zone {
-        width: 85px;
-        height: 85px;
-        border: 4px dashed #3498db;
-        background-color: #f0f8ff;
+        width: 104px;
+        height: 82px;
+        border: 4px solid #3498db;
+        background-color: #ffffff;
         border-radius: 12px;
         display: flex;
         justify-content: center;
         align-items: center;
-        font-size: 4rem;
+        font-size: 3.8rem;
         font-weight: bold;
-        cursor: pointer;
-        color: #333;
+        color: #2c3e50;
         flex-shrink: 0;
+        box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
     }
 
     /* テンフレーム（5×2のマス目） */
     .frames-container {
         display: flex;
         justify-content: center;
-        gap: 40px;
-        margin: 10px 0 15px 0;
+        gap: 24px;
+        margin: 8px 0;
     }
     .ten-frame {
         display: grid;
-        grid-template-columns: repeat(5, 65px);
-        grid-template-rows: repeat(2, 65px);
-        border: 5px solid #333;
+        grid-template-columns: repeat(5, 52px);
+        grid-template-rows: repeat(2, 52px);
+        border: 4px solid #333;
         background-color: #fff;
         gap: 0;
         box-shadow: 0 4px 6px rgba(0,0,0,0.1);
@@ -140,15 +163,22 @@
         position: relative;
     }
     
-    /* アニメーション・ドラッグ用の● */
+    /* アニメーション・ドラッグ・タップ数え・ダブルタップ切り替え用の● */
     .circle {
-        width: 50px;
-        height: 50px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
-        cursor: grab;
-        box-shadow: 0 3px 6px rgba(0,0,0,0.3);
-        touch-action: none; 
-        transition: background-color 0.4s, border-color 0.4s;
+        cursor: pointer;
+        box-shadow: 0 3px 5px rgba(0,0,0,0.28);
+        touch-action: none;
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.45rem;
+        font-weight: bold;
+        color: #ffffff;
+        transition: background-color 0.25s, border-color 0.25s, transform 0.2s, box-shadow 0.2s;
     }
     .circle:active {
         cursor: grabbing;
@@ -157,10 +187,31 @@
         background-color: #ff4757;
         border: 2px solid #ff0000;
     }
-    .circle.gray {
-        background-color: #bdc3c7;
-        border: 2px solid #7f8c8d;
+
+    /* 数字を数えた状態 */
+    .circle.counted {
+        background-color: #ff6b35;
+        border: 3px solid #f1c40f;
+        box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.45);
+        text-shadow: 0 1px 2px rgba(0,0,0,0.45);
     }
+
+    /* 引く（消した）状態：灰色＋×マーク */
+    .circle.crossed {
+        background-color: #bdc3c7 !important;
+        border: 2px solid #7f8c8d !important;
+        box-shadow: none !important;
+    }
+    .circle.crossed::after {
+        content: "×";
+        color: #e74c3c;
+        font-size: 2.2rem;
+        font-weight: bold;
+        line-height: 1;
+        pointer-events: none;
+        text-shadow: 0 0 3px rgba(255,255,255,0.9);
+    }
+
     .circle.dragging {
         position: absolute;
         z-index: 2000;
@@ -169,32 +220,121 @@
         opacity: 0.85;
     }
 
+    /* ×と数字のリセットボタン */
+    .reset-marks-btn {
+        margin-top: 6px;
+        padding: 8px 22px;
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #7f8c8d;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #5d6d7e;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .reset-marks-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #5d6d7e;
+    }
+
     .instruction-red {
-        color: red;
-        font-size: 1.1rem;
+        color: #e74c3c;
+        font-size: 0.96rem;
         font-weight: bold;
         text-align: center;
-        margin-bottom: 10px;
-        line-height: 1.4;
+        margin-top: 6px;
+        line-height: 1.45;
     }
-    
-    /* 判定ボタン */
-    .check-btn-container {
+
+    /* === 右側：計算機（テンキー）パネル === */
+    .control-panel {
+        flex: 1;
         display: flex;
-        justify-content: center;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .num-btn {
+        height: 76px;
+        font-size: 2.1rem;
+        font-weight: bold;
+        background-color: #ffffff;
+        color: #2c3e50;
+        border: 2px solid #bdc3c7;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #bdc3c7;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .num-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #bdc3c7;
+    }
+    .num-btn.func-btn {
+        background-color: #ecf0f1;
+        font-size: 1.2rem;
+        color: #555;
+    }
+    .num-btn.clear-btn {
+        background-color: #fdecea;
+        border-color: #e6b0aa;
+        color: #c0392b;
+        box-shadow: 0 4px 0 #e6b0aa;
+        font-size: 1.2rem;
+    }
+
+    /* ヒント・判定ボタン */
+    .action-row {
+        display: flex;
+        gap: 10px;
         width: 100%;
-        margin-top: 5px;
+    }
+    .hint-btn {
+        flex: 1;
+        height: 68px;
+        font-size: 1.4rem;
+        cursor: pointer;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 12px;
+        outline: none;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .hint-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
     }
     .check-btn {
-        padding: 0 40px;
-        height: 65px;
-        font-size: 1.6rem;
+        flex: 1.4;
+        height: 68px;
+        font-size: 1.65rem;
         cursor: pointer;
         border: 2px solid #00bfff;
         background-color: #00bfff;
         color: #fff;
         font-weight: bold;
-        border-radius: 10px;
+        border-radius: 12px;
         outline: none;
         box-shadow: 0 5px 0 #0088cc;
         -webkit-tap-highlight-color: transparent;
@@ -252,9 +392,61 @@
 
     <!-- 共通JavaScriptの読み込み -->
     <script src="app-common.js"></script>
-    <script src="calc-keyboard.js"></script>
 
     <script>
+        // === 1〜10の自然な読み上げテーブル ===
+        const NUM_YOMI = [
+            'ぜろ', 'いち', 'に', 'さん', 'よん', 'ご',
+            'ろく', 'なな', 'はち', 'きゅう', 'じゅう'
+        ];
+
+        function speakCount(num) {
+            const cb = document.getElementById('speech-checkbox');
+            if (cb && !cb.checked) return;
+            const text = NUM_YOMI[num] || String(num);
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const uttr = new SpeechSynthesisUtterance(text);
+                uttr.lang = 'ja-JP';
+                uttr.rate = 1.15;
+                window.speechSynthesis.speak(uttr);
+            } else if (typeof AppAudio !== 'undefined') {
+                AppAudio.speak(text);
+            }
+        }
+
+        // === クリック音（Web Audio API） ===
+        const ClickSound = (function() {
+            let audioCtx = null;
+            function ensureCtx() {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+            return {
+                play: function(high) {
+                    const cb = document.getElementById('sound-checkbox');
+                    if (cb && !cb.checked) return;
+                    const ctx = ensureCtx();
+                    if (!ctx) return;
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(high ? 980 : 620, now);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.045);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.052);
+                }
+            };
+        })();
+
         // === 仮想キャンバスの自動スケール処理 ===
         let currentScale = 1;
         function resizeCanvas() {
@@ -305,77 +497,22 @@
         }
 
         /* ==========================================
-           ●のドラッグ＆ドロップ（左右移動・整列）
+           ●のドラッグ＆ドロップ ＋ シングルタップ数え ＋ ダブルタップ×切り替え
            ========================================== */
-        let draggingCircle = null;
+        let activeCircle = null;
         let sourceCell = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let isDragging = false;
+        let lastTapTarget = null;
+        let lastTapTime = 0;
+        let singleTapTimer = null;
+        let isAnimatingHint = false;
+        let renderToken = 0;
+        let currentKeyHandler = null;
         const appBody = document.querySelector('.app-body');
 
-        function circleTouchStart(e) {
-            // キーボード表示中はドラッグを停止
-            const calcKeyboard = document.getElementById('calc-container');
-            if (calcKeyboard && calcKeyboard.style.display === 'flex') return;
-
-            if (e.target.classList.contains('circle') && !e.target.classList.contains('dragging')) {
-                draggingCircle = e.target;
-                sourceCell = draggingCircle.parentElement;
-                
-                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                
-                draggingCircle.classList.add('dragging');
-                appBody.appendChild(draggingCircle); // キャンバス内に一時追加
-                
-                const rect = appBody.getBoundingClientRect();
-                let canvasX = (clientX - rect.left) / currentScale;
-                let canvasY = (clientY - rect.top) / currentScale;
-
-                draggingCircle.style.left = (canvasX - 25) + 'px'; 
-                draggingCircle.style.top = (canvasY - 25) + 'px';
-            }
-        }
-
-        function circleTouchMove(e) {
-            if (!draggingCircle) return;
-            e.preventDefault(); 
-            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            let clientY = e.touches ? e.touches[0].clientY : e.clientY;
-            
-            const rect = appBody.getBoundingClientRect();
-            let canvasX = (clientX - rect.left) / currentScale;
-            let canvasY = (clientY - rect.top) / currentScale;
-
-            draggingCircle.style.left = (canvasX - 25) + 'px';
-            draggingCircle.style.top = (canvasY - 25) + 'px';
-        }
-
-        function circleTouchEnd(e) {
-            if (!draggingCircle) return;
-            
-            let clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-            let clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
-            
-            let elem = document.elementFromPoint(clientX, clientY);
-            let targetFrame = elem ? elem.closest('.ten-frame') : null;
-            let placed = false;
-            
-            if (targetFrame) {
-                let emptyCell = Array.from(targetFrame.querySelectorAll('.cell')).find(c => !c.hasChildNodes());
-                if (emptyCell) {
-                    emptyCell.appendChild(draggingCircle);
-                    placed = true;
-                }
-            }
-            
-            if (!placed && sourceCell) {
-                sourceCell.appendChild(draggingCircle);
-            }
-            
-            draggingCircle.classList.remove('dragging');
-            draggingCircle.style.left = '';
-            draggingCircle.style.top = '';
-            
-            // 各テンフレーム内の自動整列処理
+        function alignAllFrames() {
             document.querySelectorAll('.ten-frame').forEach(frame => {
                 const cells = Array.from(frame.querySelectorAll('.cell'));
                 const circles = cells.map(cell => cell.firstElementChild).filter(c => c !== null);
@@ -385,17 +522,174 @@
                     cells[index].appendChild(circle);
                 });
             });
-            
-            draggingCircle = null;
-            sourceCell = null;
         }
 
-        document.addEventListener('touchstart', circleTouchStart, {passive: false});
-        document.addEventListener('touchmove', circleTouchMove, {passive: false});
-        document.addEventListener('touchend', circleTouchEnd);
-        document.addEventListener('mousedown', circleTouchStart);
-        document.addEventListener('mousemove', circleTouchMove);
-        document.addEventListener('mouseup', circleTouchEnd);
+        // すべてのコマの数字カウントだけをクリア
+        function clearAllCounts() {
+            document.querySelectorAll('.circle.counted').forEach(circle => {
+                circle.classList.remove('counted');
+                delete circle.dataset.countedNum;
+                circle.textContent = '';
+            });
+        }
+
+        // ×がついていない数え済みのコマの番号を1から振り直す
+        function renumberCountedCircles() {
+            const counted = Array.from(document.querySelectorAll('.circle.counted:not(.crossed)'))
+                .sort((a, b) => Number(a.dataset.countedNum || 0) - Number(b.dataset.countedNum || 0));
+            counted.forEach((circle, idx) => {
+                const num = idx + 1;
+                circle.dataset.countedNum = String(num);
+                circle.textContent = num;
+            });
+        }
+
+        // コマを1回タップしたとき：×がないコマだけを対象に 1 から順番にカウント
+        function handleSingleTapCircle(circle) {
+            if (isAnimatingHint || !circle || !circle.isConnected) return;
+            if (circle.classList.contains('crossed')) return; // ×がついているコマは数えない
+
+            if (circle.classList.contains('counted')) {
+                // すでに数えたコマをタップしたら、その数字をもう一度発音
+                const existing = Number(circle.dataset.countedNum);
+                if (existing) {
+                    ClickSound.play(true);
+                    speakCount(existing);
+                }
+                return;
+            }
+
+            // 現在「×がついておらず、すでに数えられているコマ」の個数 + 1 を割り当てる
+            const alreadyCounted = document.querySelectorAll('.circle.counted:not(.crossed)').length;
+            const nextNum = alreadyCounted + 1;
+
+            circle.classList.add('counted');
+            circle.dataset.countedNum = String(nextNum);
+            circle.textContent = nextNum;
+            ClickSound.play(true);
+            speakCount(nextNum);
+        }
+
+        // コマを2回タップ（ダブルクリック）したとき：灰色＋×マークを切り替え
+        function handleDoubleTapCircle(circle) {
+            if (isAnimatingHint || !circle || !circle.isConnected) return;
+            const willCross = !circle.classList.contains('crossed');
+            circle.classList.toggle('crossed', willCross);
+
+            if (willCross) {
+                // ×をつけたら数字表示を消去し、残りの数え済みコマを1から振り直す
+                circle.classList.remove('counted');
+                delete circle.dataset.countedNum;
+                circle.textContent = '';
+                renumberCountedCircles();
+            }
+            ClickSound.play(!willCross);
+        }
+
+        function circlePointerStart(e) {
+            if (isAnimatingHint) return;
+            const target = e.target.closest('.circle');
+            if (!target || target.classList.contains('dragging')) return;
+
+            if (e.type === 'touchstart') e.preventDefault();
+
+            activeCircle = target;
+            sourceCell = activeCircle.parentElement;
+            isDragging = false;
+
+            dragStartX = e.touches ? e.touches[0].clientX : e.clientX;
+            dragStartY = e.touches ? e.touches[0].clientY : e.clientY;
+        }
+
+        function circlePointerMove(e) {
+            if (!activeCircle) return;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            // 8px以上動いたらドラッグ開始
+            if (!isDragging) {
+                const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
+                if (dist < 8) return;
+                isDragging = true;
+                clearTimeout(singleTapTimer);
+                activeCircle.classList.add('dragging');
+                appBody.appendChild(activeCircle);
+            }
+
+            e.preventDefault();
+            const rect = appBody.getBoundingClientRect();
+            const canvasX = (clientX - rect.left) / currentScale;
+            const canvasY = (clientY - rect.top) / currentScale;
+
+            activeCircle.style.left = (canvasX - 20) + 'px';
+            activeCircle.style.top = (canvasY - 20) + 'px';
+        }
+
+        function circlePointerEnd(e) {
+            if (!activeCircle) return;
+
+            const circle = activeCircle;
+            const origCell = sourceCell;
+            activeCircle = null;
+            sourceCell = null;
+
+            if (!isDragging) {
+                // シングルタップ vs ダブルタップの判定
+                const now = Date.now();
+                if (lastTapTarget === circle && (now - lastTapTime) < 320) {
+                    clearTimeout(singleTapTimer);
+                    lastTapTarget = null;
+                    lastTapTime = 0;
+                    handleDoubleTapCircle(circle);
+                } else {
+                    lastTapTarget = circle;
+                    lastTapTime = now;
+                    clearTimeout(singleTapTimer);
+                    singleTapTimer = setTimeout(() => {
+                        if (lastTapTarget === circle) {
+                            lastTapTarget = null;
+                            lastTapTime = 0;
+                            handleSingleTapCircle(circle);
+                        }
+                    }, 320);
+                }
+                return;
+            }
+
+            // ドラッグ終了処理
+            const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+            const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+            const elem = document.elementFromPoint(clientX, clientY);
+            const targetFrame = elem ? elem.closest('.ten-frame') : null;
+            let placed = false;
+
+            if (targetFrame) {
+                const emptyCell = Array.from(targetFrame.querySelectorAll('.cell')).find(c => !c.hasChildNodes());
+                if (emptyCell) {
+                    emptyCell.appendChild(circle);
+                    placed = true;
+                }
+            }
+
+            if (!placed && origCell) {
+                origCell.appendChild(circle);
+            }
+
+            circle.classList.remove('dragging');
+            circle.style.left = '';
+            circle.style.top = '';
+            isDragging = false;
+
+            alignAllFrames();
+        }
+
+        document.addEventListener('touchstart', circlePointerStart, { passive: false });
+        document.addEventListener('touchmove', circlePointerMove, { passive: false });
+        document.addEventListener('touchend', circlePointerEnd);
+        document.addEventListener('mousedown', circlePointerStart);
+        document.addEventListener('mousemove', circlePointerMove);
+        document.addEventListener('mouseup', circlePointerEnd);
 
         /* ==========================================
            問題生成と判定ロジック (10までの引き算)
@@ -404,7 +698,7 @@
         const seen = new Set();
         while (problems.length < 10) {
             const a = Math.floor(Math.random() * 10) + 1; // 1〜10
-            const b = Math.floor(Math.random() * a) + 1; // 1〜a
+            const b = Math.floor(Math.random() * a) + 1;  // 1〜a
             const key = `${a}-${b}`;
             if (!seen.has(key)) {
                 seen.add(key);
@@ -418,19 +712,23 @@
         let problemStartTime;
 
         // 赤色コマの生成処理
-        function spawnCircles(container, count) {
+        function spawnCircles(container, count, token, onDone) {
             const cells = container.querySelectorAll('.cell');
             let placed = 0;
             let i = 0;
             
             function placeNext() {
-                if (placed >= count || i >= cells.length) return;
+                if (token !== renderToken) return;
+                if (placed >= count || i >= cells.length) {
+                    if (typeof onDone === 'function') onDone();
+                    return;
+                }
                 if (!cells[i].hasChildNodes()) {
                     const circle = document.createElement('div');
                     circle.className = 'circle red';
                     circle.style.opacity = 0;
                     circle.style.transform = 'scale(0.2)';
-                    circle.style.transition = 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.4s, border-color 0.4s';
+                    circle.style.transition = 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.25s, border-color 0.25s';
                     
                     cells[i].appendChild(circle);
                     void circle.offsetWidth; 
@@ -439,30 +737,51 @@
                     placed++;
                 }
                 i++;
-                setTimeout(placeNext, 120);
+                setTimeout(placeNext, 110);
             }
             placeNext();
         }
 
-        // 赤色コマを後ろから順に灰色へと変更するアニメーション処理
-        function grayOutCircles(container, count) {
-            const circles = Array.from(container.querySelectorAll('.circle.red'));
-            let grayoutCount = 0;
-            let i = circles.length - 1; // 後ろから灰色に変える
+        // 赤色コマを後ろから順に「灰色＋×マーク」にするアニメーション処理
+        function crossOutCircles(container, count, token, onComplete) {
+            if (token !== renderToken) return;
+            // ×をつける前に既存の数字カウントをリセットして1から数えられるようにする
+            clearAllCounts();
 
-            function grayNext() {
-                if (grayoutCount >= count || i < 0) return;
-                const circle = circles[i];
-                circle.classList.remove('red');
-                circle.classList.add('gray');
-                grayoutCount++;
-                i--;
-                setTimeout(grayNext, 150);
+            const circles = Array.from(container.querySelectorAll('.circle.red:not(.crossed)'));
+            const targets = circles.reverse().slice(0, count);
+
+            if (targets.length === 0) {
+                isAnimatingHint = false;
+                if (typeof onComplete === 'function') onComplete();
+                return;
             }
-            grayNext();
+
+            targets.forEach((circle, idx) => {
+                setTimeout(() => {
+                    if (token !== renderToken) return;
+                    circle.classList.add('crossed');
+                    ClickSound.play(false);
+                    if (idx === targets.length - 1) {
+                        isAnimatingHint = false;
+                        if (typeof onComplete === 'function') onComplete();
+                    }
+                }, idx * 170);
+            });
         }
 
         function renderProblem() {
+            if (currentKeyHandler) {
+                window.removeEventListener('keydown', currentKeyHandler);
+                currentKeyHandler = null;
+            }
+            clearTimeout(singleTapTimer);
+            renderToken++;
+            const myToken = renderToken;
+            isAnimatingHint = false;
+            lastTapTarget = null;
+            lastTapTime = 0;
+
             appContainer.innerHTML = '';
             problemStartTime = new Date();
 
@@ -496,13 +815,19 @@
             document.getElementById('status-bar').textContent = `第 ${currentIndex + 1} 問 / 全 10 問`;
 
             const prob = problems[currentIndex];
+            let inputStr = '';
+            let isSolved = false;
+
             AppAudio.speak(`つぎのひきざんをもとめましょう。${prob.n1} ひく ${prob.n2} は`);
             AppAudio.playQ();
 
-            const container = document.createElement('div');
-            container.className = 'problem-container';
+            const layout = document.createElement('div');
+            layout.className = 'quiz-layout';
 
-            // --- 数式エリア ---
+            // === 左エリア（数式＋テンフレーム＋リセットボタン） ===
+            const leftArea = document.createElement('div');
+            leftArea.className = 'left-area';
+
             const eqArea = document.createElement('div');
             eqArea.className = 'equation-area';
             
@@ -525,27 +850,21 @@
             const ansZone = document.createElement('div');
             ansZone.className = 'drop-zone';
             ansZone.id = 'ans-box';
-            
-            // 共通電卓キーボードの起動
-            ansZone.addEventListener('click', () => { 
-                CalcKeyboard.open(ansZone);
-            });
 
             eqArea.appendChild(num1El);
             eqArea.appendChild(opMinus);
             eqArea.appendChild(num2El);
             eqArea.appendChild(opEq);
             eqArea.appendChild(ansZone);
-            
-            container.appendChild(eqArea);
+            leftArea.appendChild(eqArea);
 
-            // --- テンフレームエリア ---
+            // テンフレームエリア
             const framesContainer = document.createElement('div');
             framesContainer.className = 'frames-container';
             
             const frame1 = document.createElement('div');
             frame1.className = 'ten-frame';
-            for(let i=0; i<10; i++) {
+            for (let i = 0; i < 10; i++) {
                 const cell = document.createElement('div');
                 cell.className = 'cell';
                 frame1.appendChild(cell);
@@ -553,7 +872,7 @@
             
             const frame2 = document.createElement('div');
             frame2.className = 'ten-frame';
-            for(let i=0; i<10; i++) {
+            for (let i = 0; i < 10; i++) {
                 const cell = document.createElement('div');
                 cell.className = 'cell';
                 frame2.appendChild(cell);
@@ -561,45 +880,164 @@
 
             framesContainer.appendChild(frame1);
             framesContainer.appendChild(frame2);
-            container.appendChild(framesContainer);
+            leftArea.appendChild(framesContainer);
 
-            // --- クリックイベント（●のアニメーション） ---
-            num1El.addEventListener('click', function() {
-                if (this.classList.contains('clicked')) return;
-                this.classList.add('clicked');
-                AppAudio.speak(prob.n1.toString());
-                spawnCircles(frame1, prob.n1); // 左側のテンフレームに赤コマを出現させる
-            });
-
-            num2El.addEventListener('click', function() {
-                if (this.classList.contains('clicked')) return;
-                if (!num1El.classList.contains('clicked')) return; // ひかれる数が先
-                this.classList.add('clicked');
-                AppAudio.speak(prob.n2.toString());
-                grayOutCircles(framesContainer, prob.n2); // 赤コマを順に灰色に変える
-            });
+            // ×と数字のリセットボタン
+            const resetMarksBtn = document.createElement('button');
+            resetMarksBtn.className = 'reset-marks-btn';
+            resetMarksBtn.textContent = '×と数字をリセット';
+            leftArea.appendChild(resetMarksBtn);
 
             const instruction = document.createElement('div');
             instruction.className = 'instruction-red';
-            instruction.innerHTML = '※ひかれる数をタップすると「●」が出ます。<br>※ひく数をタップすると「●」が灰色に変わります。';
-            container.appendChild(instruction);
+            instruction.innerHTML = '※「●」を1回タップすると数字が出て数えられます。<br>※「●」を2回タップ（ダブルタップ）すると×印を切り替えられます。';
+            leftArea.appendChild(instruction);
 
-            // 判定ボタン
-            const checkBtnContainer = document.createElement('div');
-            checkBtnContainer.className = 'check-btn-container';
-            const checkBtn = document.createElement('button');
-            checkBtn.className = 'check-btn';
-            checkBtn.textContent = 'できた！';
-            checkBtnContainer.appendChild(checkBtn);
-            container.appendChild(checkBtnContainer);
-            
-            appContainer.appendChild(container);
+            // === 右エリア（計算機テンキー＋ボタン） ===
+            const controlPanel = document.createElement('div');
+            controlPanel.className = 'control-panel';
+            controlPanel.innerHTML = `
+                <div class="numpad" id="numpad">
+                    <button class="num-btn" data-val="7">7</button>
+                    <button class="num-btn" data-val="8">8</button>
+                    <button class="num-btn" data-val="9">9</button>
+                    <button class="num-btn" data-val="4">4</button>
+                    <button class="num-btn" data-val="5">5</button>
+                    <button class="num-btn" data-val="6">6</button>
+                    <button class="num-btn" data-val="1">1</button>
+                    <button class="num-btn" data-val="2">2</button>
+                    <button class="num-btn" data-val="3">3</button>
+                    <button class="num-btn clear-btn" data-action="clear">クリア</button>
+                    <button class="num-btn" data-val="0">0</button>
+                    <button class="num-btn func-btn" data-action="back">1字消す</button>
+                </div>
+                <div class="action-row">
+                    <button id="hint-btn" class="hint-btn">ヒント</button>
+                    <button id="check-btn" class="check-btn">できた！</button>
+                </div>
+            `;
+
+            layout.appendChild(leftArea);
+            layout.appendChild(controlPanel);
+            appContainer.appendChild(layout);
+
+            const numpad = document.getElementById('numpad');
+            const hintBtn = document.getElementById('hint-btn');
+            const checkBtn = document.getElementById('check-btn');
+
+            // ×と数字のリセット処理
+            resetMarksBtn.addEventListener('click', () => {
+                if (isAnimatingHint || isSolved) return;
+                clearTimeout(singleTapTimer);
+                lastTapTarget = null;
+                lastTapTime = 0;
+
+                framesContainer.querySelectorAll('.circle').forEach(circle => {
+                    circle.classList.remove('crossed', 'counted');
+                    delete circle.dataset.countedNum;
+                    circle.textContent = '';
+                });
+
+                num2El.classList.remove('clicked');
+                hintBtn.disabled = false;
+                ClickSound.play(false);
+            });
+
+            function updateAnsDisplay() {
+                ansZone.textContent = inputStr;
+            }
+
+            function appendDigit(d) {
+                if (isSolved) return;
+                if (inputStr.length >= 2) return;
+                if (inputStr === '0') {
+                    inputStr = d;
+                } else {
+                    inputStr += d;
+                }
+                ClickSound.play(true);
+                updateAnsDisplay();
+            }
+
+            function backspace() {
+                if (isSolved) return;
+                inputStr = inputStr.slice(0, -1);
+                ClickSound.play(false);
+                updateAnsDisplay();
+            }
+
+            function clearInput() {
+                if (isSolved) return;
+                inputStr = '';
+                ClickSound.play(false);
+                updateAnsDisplay();
+            }
+
+            numpad.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.dataset.val !== undefined) {
+                    appendDigit(btn.dataset.val);
+                } else if (btn.dataset.action === 'back') {
+                    backspace();
+                } else if (btn.dataset.action === 'clear') {
+                    clearInput();
+                }
+            });
+
+            // --- クリックイベント（●のアニメーション） ---
+            num1El.addEventListener('click', function() {
+                if (this.classList.contains('clicked') || isAnimatingHint) return;
+                this.classList.add('clicked');
+                AppAudio.speak(prob.n1.toString());
+                spawnCircles(frame1, prob.n1, myToken);
+            });
+
+            num2El.addEventListener('click', function() {
+                if (this.classList.contains('clicked') || isAnimatingHint) return;
+                if (!num1El.classList.contains('clicked')) return; // ひかれる数が先
+                this.classList.add('clicked');
+                isAnimatingHint = true;
+                AppAudio.speak(prob.n2.toString());
+                crossOutCircles(framesContainer, prob.n2, myToken);
+            });
+
+            // ヒントボタン（未表示のコマがあれば出してから、引く数だけ灰色＋×マークにする）
+            hintBtn.addEventListener('click', () => {
+                if (isAnimatingHint || isSolved) return;
+                isAnimatingHint = true;
+                hintBtn.disabled = true;
+
+                AppAudio.speak(`${prob.n1} から ${prob.n2} こ へらしてみよう。`);
+
+                const needLeft = !num1El.classList.contains('clicked');
+                const needRight = !num2El.classList.contains('clicked');
+
+                if (needLeft) {
+                    num1El.classList.add('clicked');
+                    spawnCircles(frame1, prob.n1, myToken, () => {
+                        if (needRight) {
+                            num2El.classList.add('clicked');
+                            setTimeout(() => {
+                                crossOutCircles(framesContainer, prob.n2, myToken);
+                            }, 250);
+                        } else {
+                            isAnimatingHint = false;
+                        }
+                    });
+                } else if (needRight) {
+                    num2El.classList.add('clicked');
+                    crossOutCircles(framesContainer, prob.n2, myToken);
+                } else {
+                    isAnimatingHint = false;
+                }
+            });
 
             // 判定処理
-            checkBtn.addEventListener('click', () => {
-                const numVal = ansZone.textContent.trim();
+            function checkAnswer() {
+                if (isSolved) return;
+                const numVal = inputStr.trim();
                 
-                // 未入力時の案内
                 if (numVal === "") {
                     showGuideMessage('数字を入力してね！', 'すうじをにゅうりょくしてね');
                     return;
@@ -609,7 +1047,6 @@
                 const correctAns = prob.n1 - prob.n2;
                 const isCorrect = (uAns === correctAns);
                 
-                // 共通ログ保存機能
                 AppLogger.save({
                     storageKey: "subtraction10_history",
                     problemType: "10までの引き算",
@@ -617,18 +1054,21 @@
                     userAnswer: uAns.toString(),
                     startTime: problemStartTime,
                     endTime: new Date(),
-                    inputMethod: "計算機入力",
+                    inputMethod: "テンキー入力",
                     isCorrect: isCorrect
                 });
 
                 const overlayJudge = document.getElementById('judge-overlay');
                 if (isCorrect) {
+                    isSolved = true;
                     overlayJudge.textContent = 'せいかい！';
                     overlayJudge.className = 'judge-overlay show';
                     AppAudio.speak("せいかい！");
                     AppAudio.playOk();
                     
                     checkBtn.disabled = true;
+                    hintBtn.disabled = true;
+                    resetMarksBtn.disabled = true;
                     setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
                     setTimeout(() => { currentIndex++; renderProblem(); }, 1500);
                 } else {
@@ -639,7 +1079,25 @@
                     mistakeCount++;
                     setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
                 }
-            });
+            }
+
+            checkBtn.addEventListener('click', checkAnswer);
+
+            // キーボード入力にも対応
+            currentKeyHandler = function(e) {
+                if (e.key >= '0' && e.key <= '9') {
+                    appendDigit(e.key);
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    backspace();
+                } else if (e.key === 'Escape' || e.key === 'Delete') {
+                    clearInput();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            };
+            window.addEventListener('keydown', currentKeyHandler);
         }
 
         document.getElementById('start-btn').addEventListener('click', () => {
@@ -647,7 +1105,6 @@
             document.getElementById('main-content').style.display = 'block';
             renderProblem();
         });
-
     </script>
 </body>
 </html>
