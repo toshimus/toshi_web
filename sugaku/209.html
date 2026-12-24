@@ -38,7 +38,7 @@
         height: 768px;   /* 論理的な縦幅（固定・4:3） */
         background-color: #ffffff;
         position: relative;
-        transform-origin: center center; /* 中央を基準に拡縮 */
+        transform-origin: center center;
         padding: 20px;
         box-sizing: border-box;
         border-radius: 10px;
@@ -51,39 +51,116 @@
         -webkit-user-select: none;
     }
 
-    .problem-container {
+    /* 2カラムメインレイアウト（左：ひっ算＆左右均等ヒント、右：スリムな計算機テンキー） */
+    .quiz-layout {
         display: flex;
         flex-direction: row;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 14px;
         width: 100%;
-        max-width: 980px;
-        margin: 0 auto;
-        align-items: center;
-        justify-content: center;
+        background-color: #f9f9f9;
+        padding: 14px;
+        border-radius: 14px;
+        border: 2px solid #eee;
+        box-sizing: border-box;
+        margin-top: 6px;
     }
 
-    /* ひっ算エリア */
+    .left-area {
+        flex: 1;
+        min-width: 0;
+        background-color: #ffffff;
+        border: 2px solid #dfe6e9;
+        border-radius: 12px;
+        padding: 12px 14px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .top-meta-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        margin-bottom: 6px;
+    }
+
+    .level-badge {
+        display: inline-block;
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.95rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #27ae60;
+        white-space: nowrap;
+    }
+    .level-badge.has-borrow {
+        background-color: #e67e22;
+    }
+
+    .status-guide-pill {
+        font-size: 0.92rem;
+        font-weight: bold;
+        color: #5d4037;
+        background-color: #fff8e1;
+        border: 2px solid #ffe082;
+        border-radius: 10px;
+        padding: 3px 12px;
+        flex: 1;
+        margin: 0 10px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .reset-hint-btn {
+        padding: 5px 12px;
+        font-size: 0.9rem;
+        font-weight: bold;
+        color: #fff;
+        background-color: #7f8c8d;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 3px 0 #5d6d7e;
+        white-space: nowrap;
+        touch-action: manipulation;
+    }
+    .reset-hint-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #5d6d7e;
+    }
+
+    /* ひっ算＋左右均等ヒントのグリッド */
     .hissan-wrapper {
         display: grid;
-        grid-template-columns: 180px 60px 80px 80px 280px; /* 左ヒント(⑩), －記号, 十の位, 一の位, 右ヒント(①)＆できたボタン */
-        grid-template-rows: 60px 80px 80px 20px 90px; /* メモ, 1項目, 2項目, 横線, 答え */
-        row-gap: 15px;
-        column-gap: 15px;
+        grid-template-columns: minmax(0, 1fr) 40px 68px 68px minmax(0, 1fr); /* 左ヒント(10), －記号, 十の位, 一の位, 右ヒント(1) */
+        grid-template-rows: 50px 72px 72px 12px 84px; /* メモ, 1項目, 2項目, 横線, 答え */
+        row-gap: 8px;
+        column-gap: 8px;
         align-items: center;
         justify-items: center;
-        font-size: 5rem;
+        font-size: 4rem;
         font-weight: bold;
-        background-color: #f9f9f9;
-        padding: 20px 40px 40px 40px;
+        background-color: #fafafa;
+        padding: 12px;
         border-radius: 12px;
         border: 2px solid #eee;
-        margin: 20px 0;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .hissan-line {
         width: 100%;
         height: 6px;
         background-color: #333;
-        margin: 5px 0;
+        border-radius: 3px;
     }
 
     /* タップできる数字 */
@@ -91,35 +168,87 @@
         cursor: pointer;
         border-bottom: 6px dashed;
         transition: transform 0.1s, color 0.3s;
+        line-height: 1.05;
     }
     .clickable-digit:active {
         transform: scale(0.9);
     }
 
-    /* ヒントのコマ（アニメーション付き） */
+    /* 繰り下がりメモ枠（十の位の上：1減った数、一の位の上：借りた10） */
+    .memo-zone {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2rem;
+        font-weight: bold;
+        color: #e74c3c;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.3s, transform 0.3s;
+    }
+    .memo-zone.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .memo-ten {
+        background-color: #fdebd0;
+        border: 3px solid #e67e22;
+        color: #d35400;
+        border-radius: 10px;
+        padding: 1px 8px;
+        font-size: 1.65rem;
+        line-height: 1.2;
+    }
+    @keyframes borrowSlide {
+        0%   { transform: translateX(-70px) scale(1.25); opacity: 0.3; }
+        70%  { transform: translateX(0) scale(1.1); opacity: 1; }
+        100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    .memo-ten.show {
+        animation: borrowSlide 0.38s ease-out;
+    }
+
+    /* 左右コマエリア（左右同じ幅） */
     .hint-container {
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        flex-direction: column;
+        justify-content: flex-start;
         align-items: flex-start;
-        align-content: flex-start;
+        gap: 6px;
         width: 100%;
         height: 100%;
         box-sizing: border-box;
-        padding-top: 10px;
+        padding: 6px 8px;
+        background-color: #ffffff;
+        border: 2px dashed #d5dbdb;
+        border-radius: 10px;
     }
-    .hint-container.right-hint {
-        justify-content: flex-start;
-        padding-left: 20px;
+
+    .hint-col-title {
+        font-size: 0.82rem;
+        font-weight: bold;
+        color: #7f8c8d;
+        width: 100%;
+        text-align: center;
+        border-bottom: 1px solid #ecf0f1;
+        padding-bottom: 2px;
     }
-    .hint-container.left-hint {
+
+    .hint-circles-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        align-content: flex-start;
+        width: 100%;
+    }
+    .hint-container.left-hint .hint-circles-wrap {
         justify-content: flex-end;
-        padding-right: 20px;
     }
 
     .hint-circle {
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         background-color: #ff4757;
         border: 2px solid #e84118;
@@ -128,80 +257,180 @@
         align-items: center;
         color: white;
         font-weight: bold;
-        font-size: 1.3rem;
+        font-size: 1.05rem;
         opacity: 0;
         transform: scale(0.2);
-        animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         cursor: pointer;
+        position: relative;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
-    }
-    .hint-circle:active {
-        transform: scale(0.9) !important;
+        transition: background-color 0.25s, border-color 0.25s, box-shadow 0.2s;
     }
     .hint-circle.tens {
         background-color: #2ed573;
-        border: 2px solid #27ae60;
+        border-color: #27ae60;
+        font-size: 0.92rem;
+    }
+    .hint-circle.borrowed {
+        background-color: #f39c12;
+        border-color: #d68910;
+    }
+    .hint-circle.counted {
+        border: 3px solid #f1c40f;
+        box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.45);
+        text-shadow: 0 1px 2px rgba(0,0,0,0.45);
     }
     .hint-circle.gray {
         background-color: #bdc3c7 !important;
-        border-color: #7f8c8d !important;
-        color: #ecf0f1 !important;
+        border: 2px solid #7f8c8d !important;
+        color: transparent !important;
+        box-shadow: none !important;
         cursor: default;
+    }
+    .hint-circle.gray::after {
+        content: "×";
+        position: absolute;
+        color: #e74c3c;
+        font-size: 1.85rem;
+        font-weight: bold;
+        line-height: 1;
+        text-shadow: 0 0 3px rgba(255,255,255,0.9);
     }
 
     @keyframes popIn {
         to { opacity: 1; transform: scale(1); }
     }
 
-    /* ドロップゾーン（解答の□） */
+    /* 解答の入力枠（□） */
     .drop-zone {
-        width: 80px;
-        height: 90px;
+        width: 64px;
+        height: 76px;
         border: 4px dashed #3498db;
         background-color: #f0f8ff;
         border-radius: 12px;
         display: flex;
         justify-content: center;
         align-items: center;
-        font-size: 5rem;
+        font-size: 3.6rem;
         font-weight: bold;
         cursor: pointer;
-        color: #333;
+        color: #2c3e50;
         flex-shrink: 0;
+        transition: all 0.15s;
+        box-sizing: border-box;
+    }
+    .drop-zone.active-slot {
+        border-style: solid;
+        border-color: #e74c3c;
+        background-color: #fff5f5;
+        box-shadow: 0 0 0 4px rgba(231, 76, 60, 0.22);
+        transform: scale(1.05);
     }
 
-    /* 繰り下がり用の小さなメモ枠 */
-    .memo-zone {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-size: 2.5rem;
-        font-weight: bold;
+    .instruction-red {
         color: #e74c3c;
-        opacity: 0;
-        transform: translateY(10px);
-        transition: opacity 0.3s, transform 0.3s;
+        font-size: 0.94rem;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 6px;
+        line-height: 1.45;
     }
-    
-    /* 判定ボタン */
-    .check-btn {
+
+    /* === 右側：計算機（テンキー）パネル（幅をスリムに調整） === */
+    .control-panel {
+        width: 244px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .num-btn {
+        height: 74px;
+        font-size: 1.95rem;
+        font-weight: bold;
+        background-color: #ffffff;
+        color: #2c3e50;
+        border: 2px solid #bdc3c7;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #bdc3c7;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        padding: 0;
+    }
+    .num-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #bdc3c7;
+    }
+    .num-btn.func-btn {
+        background-color: #ecf0f1;
+        font-size: 1rem;
+        color: #555;
+    }
+    .num-btn.clear-btn {
+        background-color: #fdecea;
+        border-color: #e6b0aa;
+        color: #c0392b;
+        box-shadow: 0 4px 0 #e6b0aa;
+        font-size: 1rem;
+    }
+
+    /* ヒント・判定ボタン */
+    .action-row {
+        display: flex;
+        gap: 8px;
         width: 100%;
-        height: 80px;
-        font-size: 2rem;
+    }
+    .hint-btn {
+        flex: 1;
+        height: 66px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        border: 2px solid #f39c12;
+        background-color: #f39c12;
+        color: #fff;
+        font-weight: bold;
+        border-radius: 12px;
+        outline: none;
+        box-shadow: 0 5px 0 #d68910;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        padding: 0;
+    }
+    .hint-btn:active {
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .hint-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: translateY(5px);
+        box-shadow: none;
+    }
+    .check-btn {
+        flex: 1.35;
+        height: 66px;
+        font-size: 1.45rem;
         cursor: pointer;
         border: 2px solid #00bfff;
         background-color: #00bfff;
         color: #fff;
         font-weight: bold;
-        border-radius: 10px;
+        border-radius: 12px;
         outline: none;
         box-shadow: 0 5px 0 #0088cc;
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
-        justify-self: center;
-        white-space: nowrap; 
-        padding: 0; 
+        padding: 0;
     }
     .check-btn:active {
         transform: translateY(5px);
@@ -251,9 +480,67 @@
 
     <!-- 共通JavaScriptの読み込み -->
     <script src="app-common.js"></script>
-    <script src="calc-keyboard.js"></script>
 
     <script>
+        // === 0〜20の自然な読み上げテーブル ===
+        const NUM_YOMI = [
+            'ぜろ', 'いち', 'に', 'さん', 'よん', 'ご',
+            'ろく', 'なな', 'はち', 'きゅう', 'じゅう',
+            'じゅういち', 'じゅうに', 'じゅうさん', 'じゅうよん', 'じゅうご',
+            'じゅうろく', 'じゅうなな', 'じゅうはち', 'じゅうきゅう', 'にじゅう'
+        ];
+
+        const tensReadings = {
+            10: "じゅう", 20: "にじゅう", 30: "さんじゅう", 40: "よんじゅう", 
+            50: "ごじゅう", 60: "ろくじゅう", 70: "ななじゅう", 80: "はちじゅう", 90: "きゅうじゅう"
+        };
+
+        function speakText(text) {
+            const cb = document.getElementById('speech-checkbox');
+            if (cb && !cb.checked) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const uttr = new SpeechSynthesisUtterance(text);
+                uttr.lang = 'ja-JP';
+                uttr.rate = 1.15;
+                window.speechSynthesis.speak(uttr);
+            } else if (typeof AppAudio !== 'undefined') {
+                AppAudio.speak(text);
+            }
+        }
+
+        // === クリック音（Web Audio API） ===
+        const ClickSound = (function() {
+            let audioCtx = null;
+            function ensureCtx() {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+            return {
+                play: function(high) {
+                    const cb = document.getElementById('sound-checkbox');
+                    if (cb && !cb.checked) return;
+                    const ctx = ensureCtx();
+                    if (!ctx) return;
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(high ? 980 : 620, now);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.045);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.052);
+                }
+            };
+        })();
+
         // === 仮想キャンバスの自動スケール処理 ===
         let currentScale = 1;
         function resizeCanvas() {
@@ -303,33 +590,60 @@
             }, 2500);
         }
 
-        const tensReadings = {
-            10: "じゅう", 20: "にじゅう", 30: "さんじゅう", 40: "よんじゅう", 
-            50: "ごじゅう", 60: "ろくじゅう", 70: "ななじゅう", 80: "はちじゅう", 90: "きゅうじゅう"
-        };
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
 
         /* ==========================================
-           問題生成と判定ロジック (2桁 - 2桁)
+           問題生成ロジック (全10問：2桁 - 2桁)
+           ・前半4問：繰り下がりなし
+           ・後半6問：繰り下がりあり
            ========================================== */
-        const problems = [];
-        const seen = new Set();
-        while (problems.length < 10) {
-            const a = Math.floor(Math.random() * 88) + 11; // 11〜98
-            const b = Math.floor(Math.random() * 88) + 11; // 11〜98
-            const key = `${a}-${b}`;
-            // 答えが正になるようにする
-            if (a > b && !seen.has(key)) {
-                seen.add(key);
-                problems.push({ n1: a, n2: b });
+        function generateProblems() {
+            const noBorrowPool = [];
+            const borrowPool = [];
+
+            for (let t1 = 2; t1 <= 9; t1++) {
+                for (let o1 = 0; o1 <= 9; o1++) {
+                    for (let t2 = 1; t2 <= t1; t2++) {
+                        for (let o2 = 0; o2 <= 9; o2++) {
+                            const a = t1 * 10 + o1;
+                            const b = t2 * 10 + o2;
+                            if (a <= b) continue;
+                            if (o1 >= o2) {
+                                noBorrowPool.push({ n1: a, n2: b });
+                            } else {
+                                borrowPool.push({ n1: a, n2: b });
+                            }
+                        }
+                    }
+                }
             }
+
+            return [
+                ...shuffle(noBorrowPool).slice(0, 4),
+                ...shuffle(borrowPool).slice(0, 6)
+            ];
         }
+
+        const problems = generateProblems();
 
         let currentIndex = 0;
         let mistakeCount = 0;
         const appContainer = document.getElementById('app');
         let problemStartTime;
+        let currentKeyHandler = null;
 
         function renderProblem() {
+            if (currentKeyHandler) {
+                window.removeEventListener('keydown', currentKeyHandler);
+                currentKeyHandler = null;
+            }
             appContainer.innerHTML = '';
             problemStartTime = new Date();
 
@@ -367,28 +681,52 @@
             AppAudio.speak(`つぎのひきざんをもとめましょう。${prob.n1} ひく ${prob.n2} は`);
             AppAudio.playQ();
 
-            // 問題エリア
-            const container = document.createElement('div');
-            container.className = 'problem-container';
-
-            // --- ひっ算エリア ---
-            const hissanArea = document.createElement('div');
-            hissanArea.className = 'hissan-wrapper';
-            
             const n1Str = prob.n1.toString();
             const n2Str = prob.n2.toString();
             const correctAns = prob.n1 - prob.n2;
-            const ansLength = correctAns.toString().length;
-
-            // 繰り下がりの判定
+            const ansLength = correctAns.toString().length; // 1 または 2
             const hasCarryDown = (prob.n1 % 10) < (prob.n2 % 10);
 
-            // メモ枠（十の位の上）
-            const memoBox = document.createElement('div');
-            memoBox.className = 'memo-zone';
-            memoBox.style.gridColumn = '3'; // 十の位
-            memoBox.style.gridRow = '1';    // メモ行
-            hissanArea.appendChild(memoBox);
+            let isSolved = false;
+            const onesIdx = ansLength - 1;
+            let activeIndex = onesIdx; // 初期フォーカスは一の位（右端）
+            const ansBoxes = [];
+
+            const layout = document.createElement('div');
+            layout.className = 'quiz-layout';
+
+            // === 左エリア（ひっ算＋左右コマエリア） ===
+            const leftArea = document.createElement('div');
+            leftArea.className = 'left-area';
+
+            const topMetaRow = document.createElement('div');
+            topMetaRow.className = 'top-meta-row';
+            topMetaRow.innerHTML = `
+                <span class="level-badge ${hasCarryDown ? 'has-borrow' : ''}">
+                    ${hasCarryDown ? 'くり下がり あり' : 'くり下がり なし'}
+                </span>
+                <div id="status-guide-pill" class="status-guide-pill">まず一の位（右）から考えよう</div>
+                <button id="reset-hint-btn" class="reset-hint-btn">コマをリセット</button>
+            `;
+            leftArea.appendChild(topMetaRow);
+
+            const hissanArea = document.createElement('div');
+            hissanArea.className = 'hissan-wrapper';
+
+            // メモ枠（十の位の上：1減った数）
+            const memoBoxTens = document.createElement('div');
+            memoBoxTens.className = 'memo-zone';
+            memoBoxTens.style.gridColumn = '3';
+            memoBoxTens.style.gridRow = '1';
+            hissanArea.appendChild(memoBoxTens);
+
+            // メモ枠（一の位の上：借りた10）
+            const memoBoxOnes = document.createElement('div');
+            memoBoxOnes.className = 'memo-zone memo-ten';
+            memoBoxOnes.style.gridColumn = '4';
+            memoBoxOnes.style.gridRow = '1';
+            memoBoxOnes.textContent = '10';
+            hissanArea.appendChild(memoBoxOnes);
 
             // 第1項 (2桁) 十の位
             const n1Tens = document.createElement('div');
@@ -406,7 +744,7 @@
             n1Ones.className = 'clickable-digit';
             n1Ones.style.borderBottomColor = '#ffb3ba';
 
-            // 第2項 －記号つき
+            // 第2項 ー記号つき
             const opMinus = document.createElement('div');
             opMinus.textContent = 'ー';
             opMinus.style.gridColumn = '2';
@@ -435,193 +773,25 @@
             hissanLine.style.gridColumn = '2 / span 3'; 
             hissanLine.style.gridRow = '4';
 
-            // ヒント表示用のコンテナ（左側：十の位）
-            const hintTens = document.createElement('div');
-            hintTens.className = 'hint-container left-hint';
-            hintTens.style.gridColumn = '1';
-            hintTens.style.gridRow = '1 / span 4';
+            // 左側のコマエリア（十の位：10のまとまり）
+            const hintTensBox = document.createElement('div');
+            hintTensBox.className = 'hint-container left-hint';
+            hintTensBox.style.gridColumn = '1';
+            hintTensBox.style.gridRow = '1 / span 5';
+            hintTensBox.innerHTML = `
+                <div class="hint-col-title">十の位（10）</div>
+                <div class="hint-circles-wrap" id="hint-tens-wrap"></div>
+            `;
 
-            // ヒント表示用のコンテナ（右側：一の位）
-            const hintArea = document.createElement('div');
-            hintArea.className = 'hint-container right-hint';
-            hintArea.style.gridColumn = '5';
-            hintArea.style.gridRow = '1 / span 4';
-
-            // クリックイベントで一の位のコマ（①）を表示する関数
-            function addHintOnes(count) {
-                for (let i = 0; i < count; i++) {
-                    const c = document.createElement('div');
-                    c.className = 'hint-circle';
-                    c.textContent = '①';
-                    c.style.animationDelay = `${i * 0.05}s`;
-                    
-                    c.addEventListener('click', () => {
-                        if (c.classList.contains('gray')) return; 
-                        const notGrayCircles = Array.from(hintArea.querySelectorAll('.hint-circle:not(.gray)'));
-                        const index = notGrayCircles.indexOf(c);
-                        
-                        if (index !== -1) {
-                            const speakNumber = index + 1;
-                            if (speakNumber >= 0 && speakNumber <= 20) {
-                                AppAudio.speak(AppAudio.numberReadings[speakNumber] || speakNumber.toString());
-                            } else {
-                                AppAudio.speak(speakNumber.toString());
-                            }
-                        }
-                    });
-                    hintArea.appendChild(c);
-                }
-            }
-
-            // クリックイベントで十の位のコマ（⑩）を表示する関数
-            function addHintTens(count) {
-                for (let i = 0; i < count; i++) {
-                    const c = document.createElement('div');
-                    c.className = 'hint-circle tens';
-                    c.textContent = '⑩';
-                    c.style.animationDelay = `${i * 0.05}s`;
-                    
-                    c.addEventListener('click', () => {
-                        if (c.classList.contains('gray')) return; 
-                        const notGrayCircles = Array.from(hintTens.querySelectorAll('.hint-circle:not(.gray)'));
-                        const index = notGrayCircles.indexOf(c);
-                        
-                        if (index !== -1) {
-                            const speakNumber = (index + 1) * 10;
-                            AppAudio.speak(tensReadings[speakNumber] || speakNumber.toString());
-                        }
-                    });
-                    hintTens.appendChild(c);
-                }
-            }
-
-            // 十の位(上段)のクリックイベント (繰り下がりがある場合とない場合で分岐)
-            if (hasCarryDown) {
-                n1Tens.addEventListener('click', function() {
-                    if (this.dataset.clicked === "true") return; 
-                    this.dataset.clicked = "true";
-                    
-                    // 斜線を引く表現
-                    this.style.borderBottom = 'none';
-                    this.style.textDecoration = 'line-through';
-                    this.style.textDecorationThickness = '6px';
-                    this.style.textDecorationColor = '#e74c3c';
-                    this.style.color = '#7f8c8d';
-                    
-                    // メモ枠に1つ減らした数を表示
-                    const tensNum = parseInt(n1Str[0], 10);
-                    const newTensNum = tensNum - 1;
-                    memoBox.textContent = newTensNum.toString();
-                    memoBox.style.opacity = '1';
-                    memoBox.style.transform = 'translateY(0)';
-                    
-                    AppAudio.speak("じゅう");
-                    
-                    // 一の位のヒントエリアに①を10個追加
-                    addHintOnes(10);
-                    
-                    // 左側のエリアに「残った数」だけ⑩を表示
-                    hintTens.innerHTML = '';
-                    if (newTensNum > 0) {
-                        addHintTens(newTensNum);
-                    }
-                });
-            } else {
-                n1Tens.addEventListener('click', function() {
-                    if (this.dataset.clicked === "true") return; 
-                    this.dataset.clicked = "true";
-                    
-                    this.style.borderBottom = 'none';
-                    this.style.color = '#2ed573';
-                    
-                    const tensNum = parseInt(n1Str[0], 10);
-                    AppAudio.speak(tensReadings[tensNum * 10]);
-                    
-                    // 左側のエリアにそのままの数だけ⑩を表示
-                    hintTens.innerHTML = '';
-                    addHintTens(tensNum);
-                });
-            }
-
-            // 十の位(下段)のクリックイベント（グレーにする）
-            n2Tens.addEventListener('click', function() {
-                if (this.dataset.clicked === "true") return;
-                
-                const currentCircles = Array.from(hintTens.querySelectorAll('.hint-circle:not(.gray)'));
-                const needCount = parseInt(n2Str[0], 10);
-                
-                if (currentCircles.length < needCount) {
-                    AppAudio.speak("たりないよ");
-                    return; 
-                }
-
-                this.dataset.clicked = "true";
-                this.style.borderBottom = 'none';
-                this.style.color = '#1e90ff';
-                
-                AppAudio.speak(tensReadings[needCount * 10]);
-                
-                let grayoutCount = 0;
-                let i = currentCircles.length - 1; 
-
-                function grayNext() {
-                    if (grayoutCount >= needCount || i < 0) return;
-                    const circle = currentCircles[i];
-                    circle.classList.add('gray');
-                    grayoutCount++;
-                    i--;
-                    setTimeout(grayNext, 120);
-                }
-                grayNext();
-            });
-
-            // 一の位(上段)のクリックイベント
-            n1Ones.addEventListener('click', function() {
-                if (this.dataset.clicked === "true") return;
-                this.dataset.clicked = "true";
-                this.style.borderBottom = 'none';
-                this.style.color = '#ff4757';
-                
-                const count = parseInt(n1Str[1], 10);
-                if (count === 0) {
-                    AppAudio.speak("ぜろ");
-                } else {
-                    AppAudio.speak(count.toString());
-                    addHintOnes(count);
-                }
-            });
-
-            // 一の位(下段)のクリックイベント（グレーにする）
-            n2Ones.addEventListener('click', function() {
-                if (this.dataset.clicked === "true") return;
-                
-                const currentCircles = Array.from(hintArea.querySelectorAll('.hint-circle:not(.gray)'));
-                const needCount = parseInt(n2Str[1], 10);
-                
-                if (currentCircles.length < needCount) {
-                    AppAudio.speak("たりないよ");
-                    return; 
-                }
-
-                this.dataset.clicked = "true";
-                this.style.borderBottom = 'none';
-                this.style.color = '#1e90ff';
-                
-                AppAudio.speak(needCount.toString());
-                
-                let grayoutCount = 0;
-                let i = currentCircles.length - 1; 
-
-                function grayNext() {
-                    if (grayoutCount >= needCount || i < 0) return;
-                    const circle = currentCircles[i];
-                    circle.classList.add('gray');
-                    grayoutCount++;
-                    i--;
-                    setTimeout(grayNext, 120);
-                }
-                grayNext();
-            });
+            // 右側のコマエリア（一の位：1のまとまり）
+            const hintOnesBox = document.createElement('div');
+            hintOnesBox.className = 'hint-container right-hint';
+            hintOnesBox.style.gridColumn = '5';
+            hintOnesBox.style.gridRow = '1 / span 5';
+            hintOnesBox.innerHTML = `
+                <div class="hint-col-title">一の位（1）</div>
+                <div class="hint-circles-wrap" id="hint-ones-wrap"></div>
+            `;
 
             hissanArea.appendChild(n1Tens);
             hissanArea.appendChild(n1Ones);
@@ -629,8 +799,8 @@
             hissanArea.appendChild(n2Tens);
             hissanArea.appendChild(n2Ones);
             hissanArea.appendChild(hissanLine);
-            hissanArea.appendChild(hintTens);
-            hissanArea.appendChild(hintArea);
+            hissanArea.appendChild(hintTensBox);
+            hissanArea.appendChild(hintOnesBox);
 
             // 解答枠 (桁数に合わせて生成)
             for (let i = 0; i < ansLength; i++) {
@@ -643,35 +813,373 @@
                 box.style.gridColumn = col.toString();
                 box.style.gridRow = '5';
 
-                box.addEventListener('click', () => { 
-                    CalcKeyboard.open(box);
+                box.addEventListener('click', () => {
+                    if (isSolved) return;
+                    activeIndex = i;
+                    ClickSound.play(false);
+                    updateSlotHighlight();
                 });
+
                 hissanArea.appendChild(box);
+                ansBoxes.push(box);
             }
 
-            // 「できた！」ボタンを解答枠の右側（列5）に配置
-            const checkBtn = document.createElement('button');
-            checkBtn.className = 'check-btn';
-            checkBtn.textContent = 'できた！';
-            checkBtn.style.gridColumn = '5';
-            checkBtn.style.gridRow = '5';
-            hissanArea.appendChild(checkBtn);
-
-            container.appendChild(hissanArea);
+            leftArea.appendChild(hissanArea);
 
             const instruction = document.createElement('div');
             instruction.className = 'instruction-red';
-            container.appendChild(instruction);
-            
-            appContainer.appendChild(container);
+            instruction.innerHTML = hasCarryDown
+                ? '※一の位が引けないときは、十の位をタップして「10」を借りよう！<br>※残った「●」をタップすると数字が出て数えられます。'
+                : '※下線のある数字をタップすると「●」が出ます。<br>※残った「●」をタップすると数字が出て数えられます。';
+            leftArea.appendChild(instruction);
+
+            // === 右エリア（計算機テンキー＋ヒント・できた！ボタン） ===
+            const controlPanel = document.createElement('div');
+            controlPanel.className = 'control-panel';
+            controlPanel.innerHTML = `
+                <div class="numpad" id="numpad">
+                    <button class="num-btn" data-val="7">7</button>
+                    <button class="num-btn" data-val="8">8</button>
+                    <button class="num-btn" data-val="9">9</button>
+                    <button class="num-btn" data-val="4">4</button>
+                    <button class="num-btn" data-val="5">5</button>
+                    <button class="num-btn" data-val="6">6</button>
+                    <button class="num-btn" data-val="1">1</button>
+                    <button class="num-btn" data-val="2">2</button>
+                    <button class="num-btn" data-val="3">3</button>
+                    <button class="num-btn clear-btn" data-action="clear">クリア</button>
+                    <button class="num-btn" data-val="0">0</button>
+                    <button class="num-btn func-btn" data-action="back">1字消す</button>
+                </div>
+                <div class="action-row">
+                    <button id="hint-btn" class="hint-btn">ヒント</button>
+                    <button id="check-btn" class="check-btn">できた！</button>
+                </div>
+            `;
+
+            layout.appendChild(leftArea);
+            layout.appendChild(controlPanel);
+            appContainer.appendChild(layout);
+
+            const hintTensWrap = document.getElementById('hint-tens-wrap');
+            const hintOnesWrap = document.getElementById('hint-ones-wrap');
+            const statusGuidePill = document.getElementById('status-guide-pill');
+            const resetHintBtn = document.getElementById('reset-hint-btn');
+            const numpad = document.getElementById('numpad');
+            const hintBtn = document.getElementById('hint-btn');
+            const checkBtn = document.getElementById('check-btn');
+
+            function clearCountsIn(wrap, defaultLabel) {
+                wrap.querySelectorAll('.hint-circle.counted').forEach(c => {
+                    c.classList.remove('counted');
+                    delete c.dataset.countedNum;
+                    c.textContent = defaultLabel;
+                });
+            }
+
+            // 一の位のコマ（1）を追加
+            function addHintOnes(count, isBorrowed) {
+                for (let i = 0; i < count; i++) {
+                    const c = document.createElement('div');
+                    c.className = isBorrowed ? 'hint-circle borrowed' : 'hint-circle';
+                    c.textContent = '1';
+                    c.style.animationDelay = `${i * 0.045}s`;
+                    
+                    c.addEventListener('click', () => {
+                        if (c.classList.contains('gray')) return;
+                        if (c.classList.contains('counted')) {
+                            const existing = Number(c.dataset.countedNum);
+                            if (existing) {
+                                ClickSound.play(true);
+                                speakText(NUM_YOMI[existing] || String(existing));
+                            }
+                            return;
+                        }
+                        const alreadyCounted = hintOnesWrap.querySelectorAll('.hint-circle.counted:not(.gray)').length;
+                        const nextNum = alreadyCounted + 1;
+                        c.classList.add('counted');
+                        c.dataset.countedNum = String(nextNum);
+                        c.textContent = nextNum;
+                        ClickSound.play(true);
+                        speakText(NUM_YOMI[nextNum] || String(nextNum));
+                    });
+                    hintOnesWrap.appendChild(c);
+                }
+            }
+
+            // 十の位のコマ（10）を追加
+            function addHintTens(count) {
+                for (let i = 0; i < count; i++) {
+                    const c = document.createElement('div');
+                    c.className = 'hint-circle tens';
+                    c.textContent = '10';
+                    c.style.animationDelay = `${i * 0.05}s`;
+                    
+                    c.addEventListener('click', () => {
+                        if (c.classList.contains('gray')) return;
+                        if (c.classList.contains('counted')) {
+                            const existing = Number(c.dataset.countedNum);
+                            if (existing) {
+                                ClickSound.play(true);
+                                speakText(tensReadings[existing * 10] || String(existing * 10));
+                            }
+                            return;
+                        }
+                        const alreadyCounted = hintTensWrap.querySelectorAll('.hint-circle.counted:not(.gray)').length;
+                        const nextNum = alreadyCounted + 1;
+                        c.classList.add('counted');
+                        c.dataset.countedNum = String(nextNum);
+                        c.textContent = nextNum * 10;
+                        ClickSound.play(true);
+                        speakText(tensReadings[nextNum * 10] || String(nextNum * 10));
+                    });
+                    hintTensWrap.appendChild(c);
+                }
+            }
+
+            // ① 一の位(上)を出す
+            function triggerN1Ones() {
+                if (n1Ones.dataset.clicked === "true") return;
+                n1Ones.dataset.clicked = "true";
+                n1Ones.style.borderBottom = 'none';
+                n1Ones.style.color = '#ff4757';
+                
+                const count = parseInt(n1Str[1], 10);
+                if (count === 0) {
+                    speakText("ぜろ");
+                } else {
+                    speakText(NUM_YOMI[count] || count.toString());
+                    addHintOnes(count, false);
+                }
+                statusGuidePill.textContent = hasCarryDown
+                    ? `${count}から${n2Str[1]}は引けない！十の位から10借りよう`
+                    : `一の位のひく数「${n2Str[1]}」をタップしよう`;
+            }
+
+            // ② 十の位(上)をタップ（繰り下がり時は10借りる＋残りの10を左へ）
+            function triggerN1Tens() {
+                if (n1Tens.dataset.clicked === "true") return;
+                n1Tens.dataset.clicked = "true";
+                const tensNum = parseInt(n1Str[0], 10);
+
+                if (hasCarryDown) {
+                    n1Tens.style.borderBottom = 'none';
+                    n1Tens.style.textDecoration = 'line-through';
+                    n1Tens.style.textDecorationThickness = '6px';
+                    n1Tens.style.textDecorationColor = '#e74c3c';
+                    n1Tens.style.color = '#7f8c8d';
+
+                    const newTensNum = tensNum - 1;
+                    memoBoxTens.textContent = newTensNum.toString();
+                    memoBoxTens.classList.add('show');
+                    memoBoxOnes.classList.add('show');
+
+                    ClickSound.play(true);
+                    speakText(`じゅうのくらいから じゅう をかりたよ。じゅうのくらいは ${NUM_YOMI[newTensNum]} に なるよ。`);
+
+                    addHintOnes(10, true);
+                    hintTensWrap.innerHTML = '';
+                    if (newTensNum > 0) addHintTens(newTensNum);
+
+                    statusGuidePill.textContent = `10借りたよ！一の位から「${n2Str[1]}」を引こう`;
+                } else {
+                    n1Tens.style.borderBottom = 'none';
+                    n1Tens.style.color = '#2ed573';
+                    ClickSound.play(true);
+                    speakText(tensReadings[tensNum * 10] || String(tensNum * 10));
+
+                    hintTensWrap.innerHTML = '';
+                    addHintTens(tensNum);
+                    statusGuidePill.textContent = `十の位から「${n2Str[0]}0」を引こう`;
+                }
+            }
+
+            // ③ 一の位(下)を引く（灰色＋×マーク）
+            function triggerN2Ones() {
+                if (n2Ones.dataset.clicked === "true") return;
+                const currentCircles = Array.from(hintOnesWrap.querySelectorAll('.hint-circle:not(.gray)'));
+                const needCount = parseInt(n2Str[1], 10);
+
+                if (currentCircles.length < needCount) {
+                    if (hasCarryDown && n1Tens.dataset.clicked !== "true") {
+                        showGuideMessage('たりないよ！十の位から10借りよう！', 'たりないよ。じゅうのくらいから じゅう を かりよう');
+                    } else {
+                        showGuideMessage('まず上の数字をタップしてね！', 'まず うえの すうじを タップしてね');
+                    }
+                    return;
+                }
+
+                n2Ones.dataset.clicked = "true";
+                n2Ones.style.borderBottom = 'none';
+                n2Ones.style.color = '#1e90ff';
+
+                clearCountsIn(hintOnesWrap, '1');
+                if (needCount === 0) {
+                    speakText('ぜろ。ひかないよ。');
+                    statusGuidePill.textContent = 'つぎは十の位（左）を考えよう';
+                    return;
+                }
+
+                speakText(`${NUM_YOMI[needCount]} こ ひくよ。`);
+                let grayoutCount = 0;
+                let i = currentCircles.length - 1;
+                function grayNext() {
+                    if (grayoutCount >= needCount || i < 0) {
+                        statusGuidePill.textContent = 'つぎは十の位（左）も計算しよう';
+                        return;
+                    }
+                    currentCircles[i].classList.add('gray');
+                    ClickSound.play(false);
+                    grayoutCount++;
+                    i--;
+                    setTimeout(grayNext, 120);
+                }
+                grayNext();
+            }
+
+            // ④ 十の位(下)を引く（灰色＋×マーク）
+            function triggerN2Tens() {
+                if (n2Tens.dataset.clicked === "true") return;
+                const currentCircles = Array.from(hintTensWrap.querySelectorAll('.hint-circle:not(.gray)'));
+                const needCount = parseInt(n2Str[0], 10);
+
+                if (currentCircles.length < needCount) {
+                    showGuideMessage('まず上の十の位をタップしてね！', 'まず うえの じゅうのくらいを タップしてね');
+                    return;
+                }
+
+                n2Tens.dataset.clicked = "true";
+                n2Tens.style.borderBottom = 'none';
+                n2Tens.style.color = '#1e90ff';
+
+                clearCountsIn(hintTensWrap, '10');
+                speakText(`${tensReadings[needCount * 10]} ひくよ。`);
+
+                let grayoutCount = 0;
+                let i = currentCircles.length - 1;
+                function grayNext() {
+                    if (grayoutCount >= needCount || i < 0) {
+                        statusGuidePill.textContent = '残った●をタップして数えてみよう！';
+                        return;
+                    }
+                    currentCircles[i].classList.add('gray');
+                    ClickSound.play(false);
+                    grayoutCount++;
+                    i--;
+                    setTimeout(grayNext, 120);
+                }
+                grayNext();
+            }
+
+            n1Ones.addEventListener('click', triggerN1Ones);
+            n1Tens.addEventListener('click', triggerN1Tens);
+            n2Ones.addEventListener('click', triggerN2Ones);
+            n2Tens.addEventListener('click', triggerN2Tens);
+
+            // ヒントボタン（1ステップずつ自動で進める）
+            hintBtn.addEventListener('click', () => {
+                if (isSolved) return;
+                if (n1Ones.dataset.clicked !== "true") {
+                    triggerN1Ones();
+                } else if (hasCarryDown && n1Tens.dataset.clicked !== "true") {
+                    triggerN1Tens();
+                } else if (n2Ones.dataset.clicked !== "true") {
+                    triggerN2Ones();
+                } else if (n1Tens.dataset.clicked !== "true") {
+                    triggerN1Tens();
+                } else if (n2Tens.dataset.clicked !== "true") {
+                    triggerN2Tens();
+                } else {
+                    speakText('のこった まる を タップして かぞえてみよう。');
+                }
+            });
+
+            // コマをリセットボタン
+            resetHintBtn.addEventListener('click', () => {
+                if (isSolved) return;
+                hintTensWrap.innerHTML = '';
+                hintOnesWrap.innerHTML = '';
+                statusGuidePill.textContent = 'まず一の位（右）から考えよう';
+
+                delete n1Ones.dataset.clicked;
+                n1Ones.style.borderBottom = '6px dashed #ffb3ba';
+                n1Ones.style.color = '';
+
+                delete n2Ones.dataset.clicked;
+                n2Ones.style.borderBottom = '6px dashed #a0c4ff';
+                n2Ones.style.color = '';
+
+                delete n1Tens.dataset.clicked;
+                n1Tens.style.borderBottom = '6px dashed #2ed573';
+                n1Tens.style.textDecoration = 'none';
+                n1Tens.style.color = '';
+
+                delete n2Tens.dataset.clicked;
+                n2Tens.style.borderBottom = '6px dashed #7bed9f';
+                n2Tens.style.color = '';
+
+                memoBoxTens.classList.remove('show');
+                memoBoxTens.textContent = '';
+                memoBoxOnes.classList.remove('show');
+                ClickSound.play(false);
+            });
+
+            function updateSlotHighlight() {
+                ansBoxes.forEach((box, idx) => {
+                    box.classList.toggle('active-slot', idx === activeIndex);
+                });
+            }
+
+            function inputDigit(d) {
+                if (isSolved) return;
+                ClickSound.play(true);
+                ansBoxes[activeIndex].textContent = d;
+                if (activeIndex > 0 && ansBoxes[activeIndex - 1].textContent === '') {
+                    activeIndex--;
+                }
+                updateSlotHighlight();
+            }
+
+            function backspace() {
+                if (isSolved) return;
+                ClickSound.play(false);
+                if (ansBoxes[activeIndex].textContent !== '') {
+                    ansBoxes[activeIndex].textContent = '';
+                } else if (activeIndex < onesIdx) {
+                    activeIndex++;
+                    ansBoxes[activeIndex].textContent = '';
+                }
+                updateSlotHighlight();
+            }
+
+            function clearAll() {
+                if (isSolved) return;
+                ClickSound.play(false);
+                ansBoxes.forEach(box => box.textContent = '');
+                activeIndex = onesIdx;
+                updateSlotHighlight();
+            }
+
+            numpad.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.dataset.val !== undefined) {
+                    inputDigit(btn.dataset.val);
+                } else if (btn.dataset.action === 'back') {
+                    backspace();
+                } else if (btn.dataset.action === 'clear') {
+                    clearAll();
+                }
+            });
 
             // 判定処理
-            checkBtn.addEventListener('click', () => {
+            function checkAnswer() {
+                if (isSolved) return;
                 let uAnsStr = '';
                 let allFilled = true;
                 
                 for (let i = 0; i < ansLength; i++) {
-                    const box = document.getElementById(`ans-box-${i}`);
+                    const box = ansBoxes[i];
                     if (!box || box.textContent.trim() === '') {
                         allFilled = false;
                         break;
@@ -679,7 +1187,6 @@
                     uAnsStr += box.textContent.trim();
                 }
 
-                // 未入力時の案内
                 if (!allFilled) {
                     showGuideMessage('数字を入力してね！', 'すうじをにゅうりょくしてね');
                     return;
@@ -688,7 +1195,6 @@
                 const uAns = parseInt(uAnsStr, 10);
                 const isCorrect = (uAns === correctAns);
 
-                // --- 共通モジュール(AppLogger)によるCSV履歴保存 ---
                 AppLogger.save({
                     storageKey: "subtraction_2x2_history",
                     problemType: "2桁-2桁の引き算（ひっ算）",
@@ -696,29 +1202,58 @@
                     userAnswer: uAns.toString(),
                     startTime: problemStartTime,
                     endTime: new Date(),
-                    inputMethod: "計算機入力",
+                    inputMethod: "テンキー入力",
                     isCorrect: isCorrect
                 });
 
                 const overlayJudge = document.getElementById('judge-overlay');
                 if (isCorrect) {
+                    isSolved = true;
+                    ansBoxes.forEach(box => box.classList.remove('active-slot'));
                     overlayJudge.textContent = 'せいかい！';
                     overlayJudge.className = 'judge-overlay show';
                     AppAudio.speak("せいかい！");
                     AppAudio.playOk();
                     
                     checkBtn.disabled = true;
+                    hintBtn.disabled = true;
+                    resetHintBtn.disabled = true;
                     setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
                     setTimeout(() => { currentIndex++; renderProblem(); }, 1500);
                 } else {
                     overlayJudge.textContent = 'おしい！';
                     overlayJudge.className = 'judge-overlay incorrect show';
-                    AppAudio.speak("おしい！");
+                    const expectedTensWithoutBorrow = Math.floor(prob.n1 / 10) - Math.floor(prob.n2 / 10);
+                    if (hasCarryDown && (uAns % 10) === (correctAns % 10) && Math.floor(uAns / 10) === expectedTensWithoutBorrow) {
+                        AppAudio.speak("おしい！ じゅうのくらいから 1 かりたのを わすれていないかな？");
+                    } else {
+                        AppAudio.speak("おしい！ ヒントをつかって もういちど けいさんしてみよう。");
+                    }
                     AppAudio.playNg();
                     mistakeCount++;
-                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1200);
+                    setTimeout(() => { overlayJudge.classList.remove('show'); }, 1300);
                 }
-            });
+            }
+
+            checkBtn.addEventListener('click', checkAnswer);
+
+            // キーボード入力にも対応
+            currentKeyHandler = function(e) {
+                if (e.key >= '0' && e.key <= '9') {
+                    inputDigit(e.key);
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    backspace();
+                } else if (e.key === 'Escape' || e.key === 'Delete') {
+                    clearAll();
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    checkAnswer();
+                }
+            };
+            window.addEventListener('keydown', currentKeyHandler);
+
+            updateSlotHighlight();
         }
 
         document.getElementById('start-btn').addEventListener('click', () => {
@@ -726,7 +1261,6 @@
             document.getElementById('main-content').style.display = 'block';
             renderProblem();
         });
-
     </script>
 </body>
 </html>
