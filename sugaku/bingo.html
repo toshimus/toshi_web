@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ビンゴゲーム</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #1e272e;
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    color: #2c3e50;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    background-color: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 24px rgba(0,0,0,0.5);
+  }
+
+  /* ヘッダー */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background-color: #2c3e50;
+    color: #fff;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .app-title {
+    font-size: 1.35rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    margin: 0;
+  }
+
+  .mode-tabs {
+    display: flex;
+    background-color: rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 4px;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    color: #dfe6e9;
+    font-size: 0.95rem;
+    font-weight: bold;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-tab.active {
+    background-color: #f39c12;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.92rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .toggle-label input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+
+  .back-link {
+    text-decoration: none;
+    background-color: #7f8c8d;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: bold;
+    padding: 7px 14px;
+    border-radius: 8px;
+  }
+  .back-link:hover {
+    background-color: #95a5a6;
+  }
+
+  /* メインエリア */
+  .main-area {
+    flex: 1;
+    min-height: 0;
+    padding: 14px 16px;
+    display: flex;
+    overflow: auto;
+  }
+
+  .mode-panel {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+  .mode-panel.active {
+    display: flex;
+  }
+
+  /* =========================================
+     モード1：抽選機（司会用）
+     ========================================= */
+  .host-layout {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .host-left {
+    width: 340px;
+    flex-shrink: 0;
+    background-color: #ffffff;
+    border: 2px solid #dfe6e9;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .draw-count-badge {
+    font-size: 1rem;
+    font-weight: bold;
+    color: #555;
+    background-color: #ecf0f1;
+    padding: 5px 16px;
+    border-radius: 20px;
+  }
+
+  /* ビンゴボール表示 */
+  .ball-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 8px 0;
+  }
+
+  .bingo-ball {
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffffff 0%, #f1f2f6 55%, #dfe4ea 100%);
+    border: 12px solid #3498db;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2), inset 0 -6px 14px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .bingo-ball.rolling {
+    animation: ballShake 0.12s infinite alternate;
+  }
+  .bingo-ball.pop {
+    animation: ballPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes ballShake {
+    from { transform: scale(0.97) rotate(-2deg); }
+    to   { transform: scale(1.03) rotate(2deg); }
+  }
+  @keyframes ballPop {
+    0%   { transform: scale(0.75); }
+    65%  { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .ball-col-B { border-color: #e74c3c; }
+  .ball-col-I { border-color: #f39c12; }
+  .ball-col-N { border-color: #2ecc71; }
+  .ball-col-G { border-color: #3498db; }
+  .ball-col-O { border-color: #9b59b6; }
+
+  .ball-letter {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #7f8c8d;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .ball-number {
+    font-size: 5.5rem;
+    font-weight: 900;
+    color: #2c3e50;
+    line-height: 1;
+  }
+
+  /* 最近の履歴（左から右へ大→小・一回り大きいサイズ） */
+  .recent-box {
+    width: 100%;
+    background-color: #f8f9fa;
+    border-radius: 10px;
+    padding: 8px 10px;
+    border: 1px solid #e0e6ed;
+  }
+  .recent-title {
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: #7f8c8d;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .recent-list {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 56px;
+    flex-wrap: nowrap;
+  }
+  .recent-chip {
+    border-radius: 50%;
+    color: #fff;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+  }
+  .recent-chip:nth-child(1) { width: 54px; height: 54px; font-size: 1.6rem;  box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+  .recent-chip:nth-child(2) { width: 48px; height: 48px; font-size: 1.35rem; opacity: 0.95; }
+  .recent-chip:nth-child(3) { width: 42px; height: 42px; font-size: 1.15rem; opacity: 0.9; }
+  .recent-chip:nth-child(4) { width: 37px; height: 37px; font-size: 1.0rem;  opacity: 0.85; }
+  .recent-chip:nth-child(5) { width: 33px; height: 33px; font-size: 0.9rem;  opacity: 0.78; }
+  .recent-chip:nth-child(6) { width: 29px; height: 29px; font-size: 0.82rem; opacity: 0.7; }
+
+  .chip-B { background-color: #e74c3c; }
+  .chip-I { background-color: #f39c12; }
+  .chip-N { background-color: #2ecc71; }
+  .chip-G { background-color: #3498db; }
+  .chip-O { background-color: #9b59b6; }
+
+  /* 上の球から履歴（大）へ飛ぶアニメーション用 */
+  .flying-ball {
+    position: fixed;
+    z-index: 2000;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+    transition:
+      left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      font-size 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 抽選ボタン */
+  .host-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .draw-btn {
+    width: 100%;
+    height: 68px;
+    font-size: 1.7rem;
+    font-weight: bold;
+    color: #fff;
+    background-color: #e74c3c;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #c0392b;
+    transition: transform 0.08s;
+  }
+  .draw-btn:active {
+    transform: translateY(5px);
+    box-shadow: 0 1px 0 #c0392b;
+  }
+  .draw-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #c0392b;
+  }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .sub-btn {
+    flex: 1;
+    height: 44px;
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #fff;
+    background-color: #7f8c8d;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #5d6d7e;
+  }
+  .sub-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #5d6d7e;
+  }
+  .sub-btn.speak-again {
+    background-color: #3498db;
+    box-shadow: 0 3px 0 #2980b9;
+  }
+
+  /* 右側：1〜75ボード */
+  .host-right {
+    flex: 1;
+    min-width: 0;
+    background-color: #ffffff;
+    border: 2px solid #dfe6e9;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .board-row {
+    display: grid;
+    grid-template-columns: 44px repeat(15, 1fr);
+    gap: 5px;
+    align-items: center;
+    flex: 1;
+  }
+
+  .row-label {
+    height: 100%;
+    max-height: 68px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-cell {
+    height: 100%;
+    max-height: 68px;
+    border-radius: 8px;
+    background-color: #f1f2f6;
+    color: #b2bec3;
+    font-size: 1.2rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid transparent;
+    transition: all 0.25s;
+  }
+
+  .board-cell.called {
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+  }
+  .board-cell.called.col-B { background-color: #e74c3c; }
+  .board-cell.called.col-I { background-color: #f39c12; }
+  .board-cell.called.col-N { background-color: #2ecc71; }
+  .board-cell.called.col-G { background-color: #3498db; }
+  .board-cell.called.col-O { background-color: #9b59b6; }
+
+  .board-cell.latest {
+    border-color: #2c3e50;
+    transform: scale(1.1);
+    z-index: 2;
+    box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.8);
+  }
+
+  /* =========================================
+     モード2：ビンゴカード（参加者用）
+     ========================================= */
+  .card-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    gap: 10px;
+  }
+
+  .card-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .status-pill {
+    font-size: 1.15rem;
+    font-weight: bold;
+    padding: 6px 18px;
+    border-radius: 20px;
+    background-color: #ffffff;
+    border: 2px solid #dfe6e9;
+    color: #2c3e50;
+  }
+  .status-pill.reach {
+    background-color: #fff3cd;
+    border-color: #f39c12;
+    color: #d35400;
+  }
+  .status-pill.bingo {
+    background-color: #e74c3c;
+    border-color: #c0392b;
+    color: #fff;
+    animation: pulse 0.8s infinite alternate;
+  }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.06); }
+  }
+
+  .bingo-card-frame {
+    background-color: #ffffff;
+    border: 4px solid #2c3e50;
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    width: min(500px, 92vw);
+  }
+
+  .card-header {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .card-header-cell {
+    height: 46px;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.8rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .card-cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    background-color: #f8f9fa;
+    border: 3px solid #ced6e0;
+    font-size: 2rem;
+    font-weight: 900;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.12s, background-color 0.2s, border-color 0.2s;
+  }
+  .card-cell:active {
+    transform: scale(0.93);
+  }
+
+  .card-cell.marked {
+    background-color: #ffeaa7;
+    border-color: #f39c12;
+    color: #d35400;
+  }
+  .card-cell.marked::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 5px solid rgba(231, 76, 60, 0.78);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .card-cell.free-cell {
+    background-color: #ff7675;
+    border-color: #d63031;
+    color: #fff;
+    font-size: 1.25rem;
+  }
+  .card-cell.free-cell::after {
+    border-color: rgba(255,255,255,0.7);
+  }
+
+  .card-cell.bingo-line {
+    background-color: #e74c3c;
+    border-color: #c0392b;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(231, 76, 60, 0.7);
+  }
+
+  .card-footer-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .card-action-btn {
+    padding: 12px 24px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+  }
+  .card-action-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+  }
+  .btn-new-card { background-color: #3498db; }
+  .btn-clear-marks { background-color: #7f8c8d; }
+
+  /* BINGOお祝いオーバーレイ */
+  .bingo-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .bingo-overlay.show {
+    display: flex;
+  }
+  .bingo-modal {
+    background: linear-gradient(135deg, #fff9e6 0%, #ffffff 100%);
+    border: 6px solid #f39c12;
+    border-radius: 24px;
+    padding: 32px 48px;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+    animation: ballPop 0.35s ease;
+  }
+  .bingo-modal h2 {
+    margin: 0 0 10px 0;
+    font-size: 4rem;
+    color: #e74c3c;
+    letter-spacing: 0.08em;
+  }
+  .bingo-modal p {
+    margin: 0 0 22px 0;
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  .bingo-modal button {
+    padding: 12px 34px;
+    font-size: 1.25rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    background-color: #2ecc71;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #27ae60;
+  }
+
+  /* レスポンシブ（スマホ・縦画面） */
+  @media (max-width: 820px) {
+    html, body { overflow: auto; }
+    .app-shell { height: auto; min-height: 100%; }
+    .host-layout { flex-direction: column; }
+    .host-left { width: 100%; }
+    .board-row { grid-template-columns: 32px repeat(15, 1fr); gap: 3px; }
+    .board-cell { font-size: 0.85rem; height: 34px; }
+    .row-label { font-size: 1rem; height: 34px; }
+    .card-cell { font-size: 1.45rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- ヘッダー -->
+  <header class="top-bar">
+    <div class="top-left">
+      <h1 class="app-title">🎉 ビンゴゲーム</h1>
+      <div class="mode-tabs">
+        <button id="tab-host" class="mode-tab active" type="button">🎰 抽選機（司会用）</button>
+        <button id="tab-card" class="mode-tab" type="button">🎫 ビンゴカード</button>
+      </div>
+    </div>
+    <div class="top-right">
+      <label class="toggle-label"><input type="checkbox" id="speech-cb" checked> 読み上げ</label>
+      <label class="toggle-label"><input type="checkbox" id="sound-cb" checked> 効果音</label>
+      <a href="index.html" class="back-link">メニューへ戻る</a>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-area">
+
+    <!-- モード1：抽選機（司会用） -->
+    <section id="panel-host" class="mode-panel active">
+      <div class="host-layout">
+        <div class="host-left">
+          <div id="draw-count-badge" class="draw-count-badge">出た数：0 / 75</div>
+
+          <div class="ball-stage">
+            <div id="bingo-ball" class="bingo-ball">
+              <div id="ball-letter" class="ball-letter">BINGO</div>
+              <div id="ball-number" class="ball-number">--</div>
+            </div>
+          </div>
+
+          <div class="recent-box">
+            <div class="recent-title">最近出た数字</div>
+            <div id="recent-list" class="recent-list"></div>
+          </div>
+
+          <div class="host-actions">
+            <button id="draw-btn" class="draw-btn" type="button">🎰 スタート！</button>
+            <div class="sub-btn-row">
+              <button id="repeat-btn" class="sub-btn speak-again" type="button">🔊 もういちど読む</button>
+              <button id="reset-host-btn" class="sub-btn" type="button">🔄 リセット</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="host-board" class="host-right"></div>
+      </div>
+    </section>
+
+    <!-- モード2：ビンゴカード（参加者用） -->
+    <section id="panel-card" class="mode-panel">
+      <div class="card-layout">
+        <div class="card-status-bar">
+          <div id="card-status-pill" class="status-pill">マスをタップしてあなをあけよう！</div>
+        </div>
+
+        <div class="bingo-card-frame">
+          <div class="card-header">
+            <div class="card-header-cell chip-B">B</div>
+            <div class="card-header-cell chip-I">I</div>
+            <div class="card-header-cell chip-N">N</div>
+            <div class="card-header-cell chip-G">G</div>
+            <div class="card-header-cell chip-O">O</div>
+          </div>
+          <div id="card-grid" class="card-grid"></div>
+        </div>
+
+        <div class="card-footer-actions">
+          <button id="new-card-btn" class="card-action-btn btn-new-card" type="button">🃏 新しいカードを作る</button>
+          <button id="clear-marks-btn" class="card-action-btn btn-clear-marks" type="button">🔄 マークを消す</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- BINGOお祝いモーダル -->
+<div id="bingo-overlay" class="bingo-overlay">
+  <div class="bingo-modal">
+    <h2>BINGO!!</h2>
+    <p id="bingo-modal-msg">おめでとう！ビンゴ達成！</p>
+    <button id="close-bingo-btn" type="button">つづける</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  /* =========================================
+     音声・効果音ユーティリティ
+     ========================================= */
+  const speechCb = document.getElementById('speech-cb');
+  const soundCb = document.getElementById('sound-cb');
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundCb.checked) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = 'triangle', volume = 0.16, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const start = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + duration + 0.01);
+  }
+
+  function playTick() {
+    playTone(720 + Math.random() * 240, 0.035, 'square', 0.07);
+  }
+
+  function playDecide() {
+    playTone(523.25, 0.12, 'triangle', 0.2, 0);
+    playTone(659.25, 0.12, 'triangle', 0.2, 0.09);
+    playTone(783.99, 0.28, 'triangle', 0.22, 0.18);
+  }
+
+  function playFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      playTone(f, i === 3 ? 0.45 : 0.14, 'triangle', 0.22, i * 0.11);
+    });
+  }
+
+  function speak(text) {
+    if (!speechCb.checked) return;
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const uttr = new SpeechSynthesisUtterance(text);
+    uttr.lang = 'ja-JP';
+    uttr.rate = 1.05;
+    window.speechSynthesis.speak(uttr);
+  }
+
+  function getColumnLetter(num) {
+    if (num <= 15) return 'B';
+    if (num <= 30) return 'I';
+    if (num <= 45) return 'N';
+    if (num <= 60) return 'G';
+    return 'O';
+  }
+
+  const LETTER_YOMI = { B: 'ビー', I: 'アイ', N: 'エヌ', G: 'ジー', O: 'オー' };
+
+  /* =========================================
+     モード切り替えタブ
+     ========================================= */
+  const tabHost = document.getElementById('tab-host');
+  const tabCard = document.getElementById('tab-card');
+  const panelHost = document.getElementById('panel-host');
+  const panelCard = document.getElementById('panel-card');
+
+  function switchMode(mode) {
+    const isHost = mode === 'host';
+    tabHost.classList.toggle('active', isHost);
+    tabCard.classList.toggle('active', !isHost);
+    panelHost.classList.toggle('active', isHost);
+    panelCard.classList.toggle('active', !isHost);
+  }
+
+  tabHost.addEventListener('click', () => switchMode('host'));
+  tabCard.addEventListener('click', () => switchMode('card'));
+
+  /* =========================================
+     モード1：抽選機（司会用）
+     ========================================= */
+  const hostBoard = document.getElementById('host-board');
+  const bingoBall = document.getElementById('bingo-ball');
+  const ballLetter = document.getElementById('ball-letter');
+  const ballNumber = document.getElementById('ball-number');
+  const drawCountBadge = document.getElementById('draw-count-badge');
+  const recentList = document.getElementById('recent-list');
+  const drawBtn = document.getElementById('draw-btn');
+  const repeatBtn = document.getElementById('repeat-btn');
+  const resetHostBtn = document.getElementById('reset-host-btn');
+
+  let remainingNumbers = [];
+  let calledHistory = [];    // これまでに出た全履歴
+  let recentHistory = [];    // 下の「最近出た数字」に表示する履歴（1つ前まで）
+  let currentBallNum = null; // 今上の球に表示されている数字
+  let isRolling = false;
+  let rollTimer = null;
+
+  function buildHostBoard() {
+    hostBoard.innerHTML = '';
+    const cols = [
+      { letter: 'B', start: 1,  chipClass: 'chip-B' },
+      { letter: 'I', start: 16, chipClass: 'chip-I' },
+      { letter: 'N', start: 31, chipClass: 'chip-N' },
+      { letter: 'G', start: 46, chipClass: 'chip-G' },
+      { letter: 'O', start: 61, chipClass: 'chip-O' }
+    ];
+
+    cols.forEach(col => {
+      const row = document.createElement('div');
+      row.className = 'board-row';
+
+      const label = document.createElement('div');
+      label.className = `row-label ${col.chipClass}`;
+      label.textContent = col.letter;
+      row.appendChild(label);
+
+      for (let n = col.start; n < col.start + 15; n++) {
+        const cell = document.createElement('div');
+        cell.className = `board-cell col-${col.letter}`;
+        cell.id = `board-num-${n}`;
+        cell.textContent = n;
+        row.appendChild(cell);
+      }
+      hostBoard.appendChild(row);
+    });
+  }
+
+  function updateBallVisual(num) {
+    bingoBall.classList.remove('ball-col-B', 'ball-col-I', 'ball-col-N', 'ball-col-G', 'ball-col-O');
+    if (num == null) {
+      ballLetter.textContent = 'BINGO';
+      ballNumber.textContent = '--';
+      return;
+    }
+    const letter = getColumnLetter(num);
+    bingoBall.classList.add(`ball-col-${letter}`);
+    ballLetter.textContent = letter;
+    ballNumber.textContent = num;
+  }
+
+  function updateRecentList(hideFirst = false) {
+    recentList.innerHTML = '';
+    const recent = recentHistory.slice(-6).reverse();
+    recent.forEach((num, idx) => {
+      const letter = getColumnLetter(num);
+      const chip = document.createElement('span');
+      chip.className = `recent-chip chip-${letter}`;
+      chip.textContent = num;
+      if (hideFirst && idx === 0) {
+        chip.style.visibility = 'hidden';
+      }
+      recentList.appendChild(chip);
+    });
+  }
+
+  // 上の球を「最近出た数字」の左端（大）へ飛ばすアニメーション
+  function animateBallToRecent(num) {
+    const fromRect = bingoBall.getBoundingClientRect();
+
+    recentHistory.push(num);
+    updateRecentList(true);
+
+    const targetChip = recentList.querySelector('.recent-chip:first-child');
+    if (!targetChip) return;
+    const toRect = targetChip.getBoundingClientRect();
+
+    const letter = getColumnLetter(num);
+    const flyer = document.createElement('div');
+    flyer.className = `flying-ball chip-${letter}`;
+    flyer.textContent = num;
+    flyer.style.left = `${fromRect.left}px`;
+    flyer.style.top = `${fromRect.top}px`;
+    flyer.style.width = `${fromRect.width}px`;
+    flyer.style.height = `${fromRect.height}px`;
+    flyer.style.fontSize = '5.2rem';
+    document.body.appendChild(flyer);
+
+    requestAnimationFrame(() => {
+      flyer.style.left = `${toRect.left}px`;
+      flyer.style.top = `${toRect.top}px`;
+      flyer.style.width = `${toRect.width}px`;
+      flyer.style.height = `${toRect.height}px`;
+      flyer.style.fontSize = '1.6rem';
+    });
+
+    setTimeout(() => {
+      flyer.remove();
+      if (targetChip) targetChip.style.visibility = 'visible';
+    }, 390);
+  }
+
+  function resetHost() {
+    clearInterval(rollTimer);
+    isRolling = false;
+    remainingNumbers = Array.from({ length: 75 }, (_, i) => i + 1);
+    calledHistory = [];
+    recentHistory = [];
+    currentBallNum = null;
+    drawCountBadge.textContent = '出た数：0 / 75';
+    drawBtn.disabled = false;
+    drawBtn.textContent = '🎰 スタート！';
+    bingoBall.classList.remove('rolling', 'pop');
+    updateBallVisual(null);
+    updateRecentList();
+    buildHostBoard();
+  }
+
+  function drawNextNumber() {
+    if (isRolling || remainingNumbers.length === 0) return;
+    isRolling = true;
+    drawBtn.disabled = true;
+
+    // 前の数字が上の球にあれば、下の「最近出た数字（大）」へ飛ばす
+    if (currentBallNum !== null) {
+      animateBallToRecent(currentBallNum);
+    }
+
+    bingoBall.classList.remove('pop');
+    bingoBall.classList.add('rolling');
+
+    let ticks = 0;
+    const maxTicks = 16;
+
+    rollTimer = setInterval(() => {
+      const preview = remainingNumbers[Math.floor(Math.random() * remainingNumbers.length)];
+      updateBallVisual(preview);
+      playTick();
+      ticks++;
+
+      if (ticks >= maxTicks) {
+        clearInterval(rollTimer);
+        const pickIdx = Math.floor(Math.random() * remainingNumbers.length);
+        const picked = remainingNumbers.splice(pickIdx, 1)[0];
+        calledHistory.push(picked);
+        currentBallNum = picked;
+
+        bingoBall.classList.remove('rolling');
+        void bingoBall.offsetWidth;
+        bingoBall.classList.add('pop');
+        updateBallVisual(picked);
+        playDecide();
+
+        // ボード更新
+        hostBoard.querySelectorAll('.board-cell.latest').forEach(el => el.classList.remove('latest'));
+        const cell = document.getElementById(`board-num-${picked}`);
+        if (cell) {
+          cell.classList.add('called', 'latest');
+        }
+
+        drawCountBadge.textContent = `出た数：${calledHistory.length} / 75`;
+
+        const letter = getColumnLetter(picked);
+        speak(`${LETTER_YOMI[letter]}の、${picked}`);
+
+        isRolling = false;
+        if (remainingNumbers.length === 0) {
+          drawBtn.disabled = true;
+          drawBtn.textContent = 'すべて出ました！';
+        } else {
+          drawBtn.disabled = false;
+          drawBtn.textContent = '🎰 つぎを引く！';
+        }
+      }
+    }, 65);
+  }
+
+  drawBtn.addEventListener('click', drawNextNumber);
+
+  repeatBtn.addEventListener('click', () => {
+    if (calledHistory.length === 0) return;
+    const latest = calledHistory[calledHistory.length - 1];
+    const letter = getColumnLetter(latest);
+    speak(`${LETTER_YOMI[letter]}の、${latest}`);
+  });
+
+  resetHostBtn.addEventListener('click', () => {
+    if (calledHistory.length > 0 && !confirm('抽選履歴をリセットして最初から始めますか？')) {
+      return;
+    }
+    resetHost();
+  });
+
+  // キーボード操作（抽選機モード時）
+  window.addEventListener('keydown', (e) => {
+    if (!panelHost.classList.contains('active')) return;
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      drawNextNumber();
+    }
+  });
+
+  /* =========================================
+     モード2：ビンゴカード（参加者用）
+     ========================================= */
+  const cardGrid = document.getElementById('card-grid');
+  const cardStatusPill = document.getElementById('card-status-pill');
+  const newCardBtn = document.getElementById('new-card-btn');
+  const clearMarksBtn = document.getElementById('clear-marks-btn');
+  const bingoOverlay = document.getElementById('bingo-overlay');
+  const bingoModalMsg = document.getElementById('bingo-modal-msg');
+  const closeBingoBtn = document.getElementById('close-bingo-btn');
+
+  let cardData = [];
+  let cardMarks = [];
+  let prevBingoCount = 0;
+
+  function pickRandomUnique(min, max, count) {
+    const arr = [];
+    for (let i = min; i <= max; i++) arr.push(i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr.slice(0, count);
+  }
+
+  function generateNewCard() {
+    const cols = [
+      pickRandomUnique(1, 15, 5),
+      pickRandomUnique(16, 30, 5),
+      pickRandomUnique(31, 45, 5),
+      pickRandomUnique(46, 60, 5),
+      pickRandomUnique(61, 75, 5)
+    ];
+
+    cardData = Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => (r === 2 && c === 2 ? 'FREE' : cols[c][r]))
+    );
+    cardMarks = Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => (r === 2 && c === 2))
+    );
+    prevBingoCount = 0;
+    renderCard();
+  }
+
+  function getWinningLines() {
+    const lines = [];
+    for (let r = 0; r < 5; r++) {
+      lines.push([[r,0],[r,1],[r,2],[r,3],[r,4]]);
+    }
+    for (let c = 0; c < 5; c++) {
+      lines.push([[0,c],[1,c],[2,c],[3,c],[4,c]]);
+    }
+    lines.push([[0,0],[1,1],[2,2],[3,3],[4,4]]);
+    lines.push([[0,4],[1,3],[2,2],[3,1],[4,0]]);
+    return lines;
+  }
+
+  function evaluateCard() {
+    const lines = getWinningLines();
+    let bingoCount = 0;
+    let reachCount = 0;
+    const bingoCells = new Set();
+
+    lines.forEach(line => {
+      const marked = line.filter(([r, c]) => cardMarks[r][c]).length;
+      if (marked === 5) {
+        bingoCount++;
+        line.forEach(([r, c]) => bingoCells.add(`${r}-${c}`));
+      } else if (marked === 4) {
+        reachCount++;
+      }
+    });
+
+    cardGrid.querySelectorAll('.card-cell').forEach(cell => {
+      const key = `${cell.dataset.r}-${cell.dataset.c}`;
+      cell.classList.toggle('bingo-line', bingoCells.has(key));
+    });
+
+    cardStatusPill.classList.remove('reach', 'bingo');
+    if (bingoCount > 0) {
+      cardStatusPill.classList.add('bingo');
+      cardStatusPill.textContent = `🎉 ビンゴ！ (${bingoCount}ライン達成)`;
+      if (bingoCount > prevBingoCount) {
+        playFanfare();
+        speak('ビンゴ！ おめでとう！');
+        bingoModalMsg.textContent = bingoCount === 1
+          ? 'おめでとう！ビンゴ達成！'
+          : `すごい！ ${bingoCount} ライン ビンゴ！`;
+        bingoOverlay.classList.add('show');
+      }
+    } else if (reachCount > 0) {
+      cardStatusPill.classList.add('reach');
+      cardStatusPill.textContent = `🔥 リーチ！ (あと1つ × ${reachCount})`;
+    } else {
+      cardStatusPill.textContent = 'マスをタップしてあなをあけよう！';
+    }
+    prevBingoCount = bingoCount;
+  }
+
+  function renderCard() {
+    cardGrid.innerHTML = '';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const val = cardData[r][c];
+        const cell = document.createElement('div');
+        cell.className = 'card-cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.textContent = val;
+
+        if (val === 'FREE') {
+          cell.classList.add('free-cell', 'marked');
+        } else if (cardMarks[r][c]) {
+          cell.classList.add('marked');
+        }
+
+        cell.addEventListener('click', () => {
+          if (val === 'FREE') return;
+          cardMarks[r][c] = !cardMarks[r][c];
+          cell.classList.toggle('marked', cardMarks[r][c]);
+          playTone(cardMarks[r][c] ? 880 : 440, 0.06, 'triangle', 0.15);
+          evaluateCard();
+        });
+
+        cardGrid.appendChild(cell);
+      }
+    }
+    evaluateCard();
+  }
+
+  newCardBtn.addEventListener('click', () => {
+    playTone(660, 0.08, 'triangle', 0.15);
+    generateNewCard();
+  });
+
+  clearMarksBtn.addEventListener('click', () => {
+    cardMarks = Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => (r === 2 && c === 2))
+    );
+    prevBingoCount = 0;
+    playTone(440, 0.08, 'triangle', 0.15);
+    renderCard();
+  });
+
+  closeBingoBtn.addEventListener('click', () => {
+    bingoOverlay.classList.remove('show');
+  });
+
+  // 初期化
+  resetHost();
+  generateNewCard();
+})();
+</script>
+</body>
+</html>
